@@ -58,13 +58,13 @@
 
 <header id="pageHeader">
   <div class="header-left">
-    <a href="index.html" title="トップへ戻る"><img src="LAP-M@STER_logo.svg" alt="LAP-M@STER WEB" class="site-logo" /></a>
+    <a href="lapmaster_index.html" title="トップへ戻る"><img src="LAP-MASTER_logo.svg" alt="LAP-M@STER WEB" class="site-logo" /></a>
     <span class="header-sub">大会・練習データ登録</span>
   </div>
   <div class="header-right">
     <span id="welcomeText" class="welcome-text"></span>
-    <button type="button" class="secondary" onclick="location.href='index.html'">トップへ戻る</button>
-    <button type="button" class="secondary" onclick="location.href='viewer.html'">解析画面へ</button>
+    <button type="button" class="secondary" onclick="location.href='lapmaster_index.html'">トップへ戻る</button>
+    <button type="button" class="secondary" onclick="location.href='lapmaster_viewer.html'">解析画面へ</button>
   </div>
 </header>
 
@@ -268,7 +268,7 @@
         terrain: $("evTerrain").value.trim(),
         xml_text: parsedXmlText
       });
-      location.href = `viewer.html?event_id=${encodeURIComponent(res.event.event_id)}`;
+      location.href = `lapmaster_viewer.html?event_id=${encodeURIComponent(res.event.event_id)}`;
     } catch (err) {
       showError("アップロードエラー: " + err.message);
       $("uploadBtn").disabled = false;
@@ -331,7 +331,7 @@
         file_name: `${date.replace(/\//g, "") || "manual"}_${event_name}.lxm`,
         event_name, date, terrain, xml_text: xmlText
       });
-      location.href = `viewer.html?event_id=${encodeURIComponent(res.event.event_id)}`;
+      location.href = `lapmaster_viewer.html?event_id=${encodeURIComponent(res.event.event_id)}`;
     } catch (err) {
       showError("登録エラー: " + err.message);
       $("createManualBtn").disabled = false;
