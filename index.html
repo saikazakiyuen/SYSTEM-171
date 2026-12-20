@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SYSTEM-171</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Meiryo", sans-serif; background: #f5f7fa; color: #212121; font-size: 14px; }
+    header { background: #263238; color: #fff; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; transition: background 0.2s; }
+    header.is-admin { background: #1b4332; }
+    .header-left { display: flex; align-items: center; gap: 14px; }
+    .header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .site-logo { height: 28px; width: auto; display: block; }
+    .header-sub { font-size: 12px; color: #cfd8dc; }
+    .welcome-text { font-size: 13px; color: #eceff1; margin-right: 4px; }
+    .admin-tag { color: #ff5252; font-weight: 700; margin-left: 2px; }
+    button { cursor: pointer; background: #1976d2; color: #fff; border: none; border-radius: 4px; padding: 6px 12px; font-size: 13px; font-weight: 500; }
+    button:hover { opacity: 0.9; }
+    button.secondary { background: #546e7a; }
+
+    #loadingBar { display: none; background: #e3f2fd; color: #0d47a1; padding: 6px 20px; font-size: 12px; border-bottom: 1px solid #90caf9; }
+
+    .container { max-width: 1000px; margin: 28px auto; padding: 0 16px; }
+    .section-title { margin: 0 0 16px; font-size: 16px; color: #263238; border-left: 4px solid #263238; padding-left: 10px; }
+
+    /* システム選択グリッド */
+    .app-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; }
+    .app-card { display: flex; flex-direction: column; background: #fff; border: 1px solid #cfd8dc; border-radius: 8px; overflow: hidden; text-decoration: none; color: inherit; box-shadow: 0 2px 5px rgba(0,0,0,0.04); transition: transform 0.15s, box-shadow 0.15s; }
+    a.app-card:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(0,0,0,0.1); border-color: #90a4ae; }
+    .app-card.disabled { opacity: 0.65; cursor: not-allowed; }
+    .app-banner { background: #263238; padding: 22px 20px; display: flex; align-items: center; justify-content: center; min-height: 82px; }
+    .app-card.disabled .app-banner { background: #455a64; }
+    .app-banner img { max-height: 34px; max-width: 100%; width: auto; display: block; }
+    .app-body { padding: 14px 18px 16px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+    .app-desc { margin: 0; font-size: 13px; color: #455a64; line-height: 1.5; }
+    .app-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+    .status-open { background: #e8f5e9; color: #2e7d32; padding: 2px 8px; border-radius: 10px; font-weight: 600; }
+    .status-soon { background: #eceff1; color: #607d8b; padding: 2px 8px; border-radius: 10px; font-weight: 600; }
+    .open-arrow { color: #1976d2; font-weight: 600; }
+
+    /* ログイン・利用申請画面 */
+    #authOverlay { position: fixed; inset: 0; background: #263238; z-index: 200; display: none; align-items: center; justify-content: center; padding: 16px; overflow-y: auto; }
+    .auth-card { background: #fff; border-radius: 8px; width: 100%; max-width: 390px; box-shadow: 0 8px 24px rgba(0,0,0,0.3); overflow: hidden; }
+    .auth-header { background: #1c252a; padding: 18px 20px; text-align: center; }
+    .auth-header img { height: 30px; width: auto; max-width: 100%; }
+    .auth-body { padding: 20px 24px 24px; }
+    .auth-body h2 { margin: 0 0 6px; font-size: 16px; }
+    .auth-body p { margin: 0 0 12px; font-size: 12px; color: #546e7a; }
+    .auth-body label { display: block; font-size: 12px; font-weight: 600; color: #37474f; margin-bottom: 10px; }
+    .auth-body .field-note { display: block; font-weight: normal; font-size: 11px; color: #607d8b; margin-top: 2px; }
+    .auth-body input { width: 100%; margin-top: 4px; margin-bottom: 8px; padding: 8px 10px; border: 1px solid #b0bec5; border-radius: 4px; font-size: 13px; }
+    .auth-body button { width: 100%; padding: 8px; }
+    .auth-switch { text-align: center; margin-top: 12px; font-size: 12px; }
+    .auth-switch a { color: #1976d2; text-decoration: none; cursor: pointer; }
+    .auth-switch a:hover { text-decoration: underline; }
+    .req-info { background: #f5f7fa; border: 1px solid #cfd8dc; border-radius: 4px; padding: 10px 12px; font-size: 11px; color: #455a64; line-height: 1.6; margin: 10px 0 12px; }
+    #authErr, #reqMsg { font-size: 12px; margin-top: 8px; min-height: 16px; }
+    #authErr { color: #c62828; }
+
+    /* プロフィール編集モーダル */
+    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 150; align-items: center; justify-content: center; padding: 16px; }
+    .modal-bg.open { display: flex; }
+    .modal { background: #fff; border-radius: 8px; width: 100%; max-width: 400px; padding: 18px 22px; }
+    .modal h2 { margin: 0 0 12px; font-size: 15px; color: #263238; }
+    .modal label { display: block; font-size: 12px; font-weight: 600; color: #455a64; margin-bottom: 10px; }
+    .modal input { width: 100%; margin-top: 4px; padding: 7px 10px; border: 1px solid #b0bec5; border-radius: 4px; font-size: 13px; }
+    .mact { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  </style>
+</head>
+<body>
+
+<div id="authOverlay">
+  <div class="auth-card">
+    <div class="auth-header">
+      <img src="system-171_logo.svg" alt="SYSTEM-171" />
+    </div>
+    <div class="auth-body">
+      <div id="loginView">
+        <h2>SYSTEM-171（部内限定）</h2>
+        <p>登録済みのアクセスキーを入力してください。</p>
+        <input type="password" id="authKeyInput" placeholder="アクセスキー" />
+        <button type="button" id="authSubmitBtn">ログイン</button>
+        <div id="authErr"></div>
+        <div class="auth-switch">
+          <a id="toReqLink">未登録の方はこちら</a>
+        </div>
+      </div>
+
+      <div id="reqView" style="display:none;">
+        <h2>新規利用申請</h2>
+        <label>
+          アクセスキー（必須）
+          <span class="field-note">※ログイン時に入力するものとなります</span>
+          <input type="text" id="reqKey" placeholder="希望のアクセスキー" />
+        </label>
+        <label>
+          氏名（必須）
+          <input type="text" id="reqName" placeholder="例: 鈴木 湊大" />
+        </label>
+        <label>
+          所属（任意）
+          <input type="text" id="reqClub" placeholder="例: 神大OLK" />
+        </label>
+        <div class="req-info">
+          管理者による承認後利用可能となります．<br>
+          その他のお問い合わせは<br>
+          Mail saikazakiyuen@gmail.com<br>
+          Discord minato_iz<br>
+          LINE 鈴木湊大<br>
+          までご連絡ください．
+        </div>
+        <button type="button" id="reqSubmitBtn">利用申請を送信</button>
+        <div id="reqMsg"></div>
+        <div class="auth-switch">
+          <a id="toLoginLink">ログイン画面へ戻る</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<header id="pageHeader">
+  <div class="header-left">
+    <img src="system-171_logo.svg" alt="SYSTEM-171" class="site-logo" />
+    <span class="header-sub">部内統合ポータル</span>
+  </div>
+  <div class="header-right">
+    <span id="welcomeText" class="welcome-text"></span>
+    <button type="button" id="profileBtn" class="secondary">プロフィール編集</button>
+    <button type="button" id="adminBtn" style="display:none; background:#d32f2f;" onclick="location.href='admin.html'">管理者メニュー</button>
+    <button type="button" id="logoutBtn" class="secondary">ログアウト</button>
+  </div>
+</header>
+
+<div id="loadingBar">認証中...</div>
+
+<main class="container">
+  <h2 class="section-title">システム一覧</h2>
+  <div class="app-grid">
+    <!-- LAP-MASTER -->
+    <a class="app-card" href="lapmaster_index.html">
+      <div class="app-banner">
+        <img src="LAP-MASTER_logo.svg" alt="LAP-M@STER" />
+      </div>
+      <div class="app-body">
+        <p class="app-desc">大会・練習会のラップ解析、手動ラップ登録、桜井・羽鳥メソッドによる再算出アーカイブ。</p>
+        <div class="app-meta">
+          <span class="status-open">稼働中</span>
+          <span class="open-arrow">開く →</span>
+        </div>
+      </div>
+    </a>
+
+    <!-- ROUTE-MASTER -->
+    <div class="app-card disabled" aria-disabled="true">
+      <div class="app-banner">
+        <img src="ROUTE-MASTER_logo.svg" alt="ROUTE-MASTER" />
+      </div>
+      <div class="app-body">
+        <p class="app-desc">GPXルート再生・ルート比較システム。</p>
+        <div class="app-meta">
+          <span class="status-soon">準備中</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- APPLY-MASTER -->
+    <div class="app-card disabled" aria-disabled="true">
+      <div class="app-banner">
+        <img src="APPLY-MASTER_logo.svg" alt="APPLY-MASTER" />
+      </div>
+      <div class="app-body">
+        <p class="app-desc">大会・練習会エントリー／申請管理システム。</p>
+        <div class="app-meta">
+          <span class="status-soon">準備中</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- JOHO -->
+    <div class="app-card disabled" aria-disabled="true">
+      <div class="app-banner">
+        <img src="joho_logo.svg" alt="情報共有" />
+      </div>
+      <div class="app-body">
+        <p class="app-desc">部内情報・資料共有ページ。</p>
+        <div class="app-meta">
+          <span class="status-soon">準備中</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- プロフィール編集モーダル -->
+<div class="modal-bg" id="profileModal">
+  <div class="modal">
+    <h2>自分のプロフィール編集</h2>
+    <label>氏名<input type="text" id="pName" placeholder="例: 鈴木 湊大" /></label>
+    <label>所属<input type="text" id="pClub" placeholder="例: 神大OLK" /></label>
+    <div class="mact">
+      <button type="button" class="secondary" id="closeProfileBtn">キャンセル</button>
+      <button type="button" id="saveProfileBtn">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const GAS_URL = "https://script.google.com/macros/s/AKfycbzRCmZfijDbWq2SDVqwOl82cEILPEAYpodDdP9jPKwUcOyXHB9x5SkcYKG8FFLMAt8mPw/exec";
+  let authKey = sessionStorage.getItem("lc_auth_key") || "";
+  let myProfile = { role: "user", name: "", club: "" };
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+
+  function renderHeaderUser() {
+    const dispName = myProfile.name || authKey;
+    const isAdmin = myProfile.role === "admin";
+    $("pageHeader").classList.toggle("is-admin", isAdmin);
+    $("adminBtn").style.display = isAdmin ? "inline-block" : "none";
+    $("welcomeText").innerHTML = `ようこそ ${esc(dispName)}さん` + (isAdmin ? `<span class="admin-tag">【管理者権限】</span>` : "");
+  }
+
+  async function apiPost(payload) {
+    const res = await fetch(GAS_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ ...payload, key: authKey })
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || "サーバーエラー");
+    return data;
+  }
+
+  $("toReqLink").addEventListener("click", () => {
+    $("loginView").style.display = "none";
+    $("reqView").style.display = "block";
+    $("reqMsg").textContent = "";
+  });
+  $("toLoginLink").addEventListener("click", () => {
+    $("reqView").style.display = "none";
+    $("loginView").style.display = "block";
+    $("authErr").textContent = "";
+  });
+
+  $("reqSubmitBtn").addEventListener("click", async () => {
+    const user_key = $("reqKey").value.trim();
+    const name = $("reqName").value.trim();
+    const club = $("reqClub").value.trim();
+    if (!user_key) { $("reqMsg").style.color = "#c62828"; $("reqMsg").textContent = "アクセスキーを入力してください。"; return; }
+    if (!name) { $("reqMsg").style.color = "#c62828"; $("reqMsg").textContent = "氏名を入力してください。"; return; }
+
+    $("reqSubmitBtn").disabled = true;
+    $("reqMsg").style.color = "#455a64";
+    $("reqMsg").textContent = "申請を送信中...";
+    try {
+      await apiPost({ action: "requestAccess", user_key, name, club });
+      $("reqMsg").style.color = "#2e7d32";
+      $("reqMsg").textContent = "申請を受け付けました。管理者の承認をお待ちください。";
+      $("reqKey").value = ""; $("reqName").value = ""; $("reqClub").value = "";
+    } catch (err) {
+      $("reqMsg").style.color = "#c62828";
+      $("reqMsg").textContent = err.message;
+    } finally {
+      $("reqSubmitBtn").disabled = false;
+    }
+  });
+
+  async function tryLogin(key) {
+    $("authErr").textContent = "認証中...";
+    $("loadingBar").style.display = "block";
+    authKey = key.trim();
+    try {
+      const v = await apiPost({ action: "verify" });
+      myProfile = { role: v.role || "user", name: v.name || "", club: v.club || "" };
+      sessionStorage.setItem("lc_auth_key", authKey);
+      $("authOverlay").style.display = "none";
+      $("authErr").textContent = "";
+      renderHeaderUser();
+    } catch (err) {
+      authKey = "";
+      sessionStorage.removeItem("lc_auth_key");
+      $("authOverlay").style.display = "flex";
+      $("authErr").textContent = err.message;
+    } finally {
+      $("loadingBar").style.display = "none";
+    }
+  }
+
+  $("profileBtn").addEventListener("click", () => {
+    $("pName").value = myProfile.name;
+    $("pClub").value = myProfile.club;
+    $("profileModal").classList.add("open");
+  });
+  $("closeProfileBtn").addEventListener("click", () => $("profileModal").classList.remove("open"));
+  $("saveProfileBtn").addEventListener("click", async () => {
+    $("loadingBar").textContent = "プロフィールを保存中...";
+    $("loadingBar").style.display = "block";
+    try {
+      const res = await apiPost({
+        action: "updateMyProfile",
+        name: $("pName").value.trim(),
+        club: $("pClub").value.trim()
+      });
+      myProfile.name = res.name;
+      myProfile.club = res.club;
+      renderHeaderUser();
+      $("profileModal").classList.remove("open");
+    } catch (err) {
+      alert("保存エラー: " + err.message);
+    } finally {
+      $("loadingBar").style.display = "none";
+    }
+  });
+
+  $("authSubmitBtn").addEventListener("click", () => tryLogin($("authKeyInput").value));
+  $("authKeyInput").addEventListener("keydown", (e) => { if (e.key === "Enter") tryLogin($("authKeyInput").value); });
+  $("logoutBtn").addEventListener("click", () => { sessionStorage.removeItem("lc_auth_key"); location.reload(); });
+
+  if (authKey) tryLogin(authKey);
+  else $("authOverlay").style.display = "flex";
+})();
+</script>
+</body>
+</html>
