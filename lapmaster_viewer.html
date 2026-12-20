@@ -7,11 +7,25 @@
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; font-family: "Meiryo", sans-serif; background: #f5f7fa; color: #212121; font-size: 13px; }
-    header { background: #263238; color: #fff; padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; transition: background 0.2s; }
-    header.is-admin { background: #1b4332; }
-    .header-left { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-    .header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .site-logo { height: 28px; width: auto; display: block; }
+    header {
+      background: #263238;
+      color: #fff;
+      height: 80px;           /* 高さを80pxで固定（現状の約1.5倍） */
+      padding: 0 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: nowrap;      /* 折り返しによる高さ変動を防止 */
+      gap: 16px;
+      overflow-x: auto;       /* 画面が極端に狭い場合のみ横スクロール */
+      transition: background 0.2s;
+    }
+    header.is-admin { background: #1b4332; } /* admin.html は最初から #1b4332 */
+    .header-left { display: flex; align-items: center; gap: 16px; flex-shrink: 0; }
+    .header-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .site-logo { height: 40px; width: auto; display: block; }
+    .logo-sep { width: 1px; height: 34px; background: #546e7a; flex-shrink: 0; }
+
     .header-divider { width: 1px; height: 28px; background: #546e7a; }
     header h1 { margin: 0; font-size: 15px; }
     #eventMeta { font-size: 12px; color: #cfd8dc; margin-top: 2px; }
@@ -149,10 +163,14 @@
 
 <header id="pageHeader">
   <div class="header-left">
-    <a href="lapmaster_index.html" title="トップへ戻る">
+    <a href="index.html" title="SYSTEM-171 トップへ">
+      <img src="system-171_logo.svg" alt="SYSTEM-171" class="site-logo" />
+    </a>
+    <div class="logo-sep"></div>
+    <a href="lapmaster_index.html" title="LAP-M@STER トップへ">
       <img src="LAP-MASTER_logo.svg" alt="LAP-M@STER WEB" class="site-logo" />
     </a>
-    <div class="header-divider"></div>
+    <div class="logo-sep"></div>
     <div>
       <h1 id="eventTitle">LAP-M@STER WEB</h1>
       <div id="eventMeta">大会を選択してください</div>
@@ -164,6 +182,7 @@
     <button type="button" id="logoutBtn" class="secondary" style="font-size:12px;">ログアウト</button>
   </div>
 </header>
+
 
 <div id="loadingBar">通信中...</div>
 
