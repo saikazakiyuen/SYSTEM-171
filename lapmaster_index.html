@@ -5,31 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LAP-M@STER WEB</title>
   <style>
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; border-radius: 0 !important; }
     body { margin: 0; font-family: "Meiryo", sans-serif; background: #f5f7fa; color: #212121; font-size: 14px; }
+
+    /* PC版ヘッダー */
     header {
-      background: #263238;
-      color: #fff;
-      height: 80px;           /* 高さを80pxで固定（現状の約1.5倍） */
-      padding: 0 24px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: nowrap;      /* 折り返しによる高さ変動を防止 */
-      gap: 16px;
-      overflow-x: auto;       /* 画面が極端に狭い場合のみ横スクロール */
-      transition: background 0.2s;
+      background: #263238; color: #fff; height: 80px; padding: 0 24px;
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: nowrap; gap: 16px; transition: background 0.2s;
     }
-    header.is-admin { background: #1b4332; } /* admin.html は最初から #1b4332 */
+    header.is-admin { background: #1b4332; }
     .header-left { display: flex; align-items: center; gap: 16px; flex-shrink: 0; }
     .header-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
     .site-logo { height: 40px; width: auto; display: block; }
     .logo-sep { width: 1px; height: 34px; background: #546e7a; flex-shrink: 0; }
-
-    .header-sub { font-size: 12px; color: #cfd8dc; }
     .welcome-text { font-size: 13px; color: #eceff1; margin-right: 4px; }
     .admin-tag { color: #ff5252; font-weight: 700; margin-left: 2px; }
-    button { cursor: pointer; background: #1976d2; color: #fff; border: none; border-radius: 4px; padding: 6px 12px; font-size: 13px; font-weight: 500; }
+
+    button { cursor: pointer; background: #1976d2; color: #fff; border: none; padding: 6px 12px; font-size: 13px; font-weight: 500; }
     button:hover { opacity: 0.9; }
     button.secondary { background: #546e7a; }
     button.upload-btn { background: #2e7d32; }
@@ -37,47 +30,59 @@
     #loadingBar { display: none; background: #e3f2fd; color: #0d47a1; padding: 6px 20px; font-size: 12px; border-bottom: 1px solid #90caf9; }
 
     .container { max-width: 1000px; margin: 20px auto; padding: 0 16px; display: grid; gap: 20px; }
-    .card { background: #fff; border: 1px solid #cfd8dc; border-radius: 6px; padding: 16px 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+    .card { background: #fff; border: 1px solid #cfd8dc; padding: 16px 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
     .card-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; border-bottom: 2px solid #eceff1; padding-bottom: 8px; }
     .card-head h2 { margin: 0; font-size: 16px; color: #263238; }
 
+    .table-scroll { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { border-bottom: 1px solid #eceff1; padding: 8px 10px; text-align: left; }
-    th { background: #f5f7fa; color: #455a64; font-weight: 600; white-space: nowrap; }
+    th, td { border-bottom: 1px solid #eceff1; padding: 8px 10px; text-align: left; white-space: nowrap; }
+    th { background: #f5f7fa; color: #455a64; font-weight: 600; }
     tr:hover td { background: #f8fbff; }
     .event-link { color: #1565c0; font-weight: 600; text-decoration: none; }
     .event-link:hover { text-decoration: underline; }
-    .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; background: #e3f2fd; color: #1565c0; }
+    .badge { display: inline-block; padding: 2px 8px; font-size: 11px; font-weight: 600; background: #e3f2fd; color: #1565c0; }
     .empty { color: #78909c; text-align: center; padding: 20px; }
-    .error { display: none; background: #ffebee; color: #b71c1c; border: 1px solid #ef9a9a; padding: 8px 12px; border-radius: 4px; }
+    .error { display: none; background: #ffebee; color: #b71c1c; border: 1px solid #ef9a9a; padding: 8px 12px; }
 
     /* ログイン・利用申請画面 */
     #authOverlay { position: fixed; inset: 0; background: #263238; z-index: 200; display: none; align-items: center; justify-content: center; padding: 16px; overflow-y: auto; }
-    .auth-card { background: #fff; border-radius: 8px; width: 100%; max-width: 390px; box-shadow: 0 8px 24px rgba(0,0,0,0.3); overflow: hidden; }
+    .auth-card { background: #fff; width: 100%; max-width: 390px; box-shadow: 0 8px 24px rgba(0,0,0,0.3); overflow: hidden; }
     .auth-header { background: #1c252a; padding: 18px 20px; text-align: center; }
-    .auth-header img { height: 30px; width: auto; max-width: 100%; }
+    .auth-header img { height: 32px; width: auto; max-width: 100%; }
     .auth-body { padding: 20px 24px 24px; }
     .auth-body h2 { margin: 0 0 6px; font-size: 16px; }
     .auth-body p { margin: 0 0 12px; font-size: 12px; color: #546e7a; }
     .auth-body label { display: block; font-size: 12px; font-weight: 600; color: #37474f; margin-bottom: 10px; }
     .auth-body .field-note { display: block; font-weight: normal; font-size: 11px; color: #607d8b; margin-top: 2px; }
-    .auth-body input { width: 100%; margin-top: 4px; margin-bottom: 8px; padding: 8px 10px; border: 1px solid #b0bec5; border-radius: 4px; font-size: 13px; }
-    .auth-body button { width: 100%; padding: 8px; }
+    .auth-body input { width: 100%; margin-top: 4px; margin-bottom: 8px; padding: 8px 10px; border: 1px solid #b0bec5; font-size: 16px; }
+    .auth-body button { width: 100%; padding: 9px; }
     .auth-switch { text-align: center; margin-top: 12px; font-size: 12px; }
     .auth-switch a { color: #1976d2; text-decoration: none; cursor: pointer; }
     .auth-switch a:hover { text-decoration: underline; }
-    .req-info { background: #f5f7fa; border: 1px solid #cfd8dc; border-radius: 4px; padding: 10px 12px; font-size: 11px; color: #455a64; line-height: 1.6; margin: 10px 0 12px; }
+    .req-info { background: #f5f7fa; border: 1px solid #cfd8dc; padding: 10px 12px; font-size: 11px; color: #455a64; line-height: 1.6; margin: 10px 0 12px; }
     #authErr, #reqMsg { font-size: 12px; margin-top: 8px; min-height: 16px; }
     #authErr { color: #c62828; }
 
-    /* プロフィール編集モーダル */
-    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 150; align-items: center; justify-content: center; padding: 16px; }
-    .modal-bg.open { display: flex; }
-    .modal { background: #fff; border-radius: 8px; width: 100%; max-width: 400px; padding: 18px 22px; }
-    .modal h2 { margin: 0 0 12px; font-size: 15px; color: #263238; }
-    .modal label { display: block; font-size: 12px; font-weight: 600; color: #455a64; margin-bottom: 10px; }
-    .modal input { width: 100%; margin-top: 4px; padding: 7px 10px; border: 1px solid #b0bec5; border-radius: 4px; font-size: 13px; }
-    .mact { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+    /* スマホ版ヘッダー（幅768px以下） */
+    @media (max-width: 768px) {
+      header {
+        height: auto;
+        padding: 12px 12px 10px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+      }
+      .header-left { width: 100%; display: flex; align-items: center; gap: 0; }
+      .header-left a, .header-left > img { flex: 1; display: flex; justify-content: center; align-items: center; }
+      .logo-sep { height: 28px; margin: 0 8px; }
+      .site-logo { height: auto; max-height: 32px; max-width: 100%; }
+      .welcome-text { display: none; }
+      .header-right { width: 100%; display: flex; gap: 6px; }
+      .header-right button { flex: 1; padding: 8px 4px; font-size: 12px; white-space: nowrap; }
+      .container { margin: 14px auto; padding: 0 10px; }
+      .card { padding: 12px 12px; }
+    }
   </style>
 </head>
 <body>
@@ -88,7 +93,6 @@
       <img src="LAP-MASTER_logo.svg" alt="LAP-M@STER WEB" />
     </div>
     <div class="auth-body">
-      <!-- ログインフォーム -->
       <div id="loginView">
         <h2>LAP-M@STER WEB（部内限定）</h2>
         <p>登録済みのアクセスキーを入力してください。</p>
@@ -100,7 +104,6 @@
         </div>
       </div>
 
-      <!-- 新規利用申請フォーム -->
       <div id="reqView" style="display:none;">
         <h2>新規利用申請</h2>
         <label>
@@ -144,13 +147,11 @@
   </div>
   <div class="header-right">
     <span id="welcomeText" class="welcome-text"></span>
-    <button type="button" id="profileBtn" class="secondary">プロフィール編集</button>
-    <button type="button" class="upload-btn" onclick="location.href='lapmaster_upload.html'">＋ 大会データ登録</button>
+    <button type="button" class="upload-btn" onclick="location.href='lapmaster_upload.html'">大会データ登録</button>
     <button type="button" id="adminBtn" style="display:none; background:#d32f2f;" onclick="location.href='admin.html'">管理者メニュー</button>
     <button type="button" id="logoutBtn" class="secondary">ログアウト</button>
   </div>
 </header>
-
 
 <div id="loadingBar">データを読み込み中...</div>
 
@@ -162,28 +163,15 @@
       <h2>登録済みラップデータ一覧</h2>
       <button type="button" id="reloadBtn" class="secondary" style="font-size:12px;">更新</button>
     </div>
-    <div id="eventsArea"><div class="empty">読み込み中...</div></div>
+    <div id="eventsArea" class="table-scroll"><div class="empty">読み込み中...</div></div>
   </section>
 
   <section class="card">
     <div class="card-head">
       <h2>今後の掲載予定大会</h2>
     </div>
-    <div id="upcomingArea"><div class="empty">読み込み中...</div></div>
+    <div id="upcomingArea" class="table-scroll"><div class="empty">読み込み中...</div></div>
   </section>
-</div>
-
-<!-- プロフィール編集モーダル -->
-<div class="modal-bg" id="profileModal">
-  <div class="modal">
-    <h2>自分のプロフィール編集</h2>
-    <label>氏名<input type="text" id="pName" placeholder="例: 鈴木 湊大" /></label>
-    <label>所属<input type="text" id="pClub" placeholder="例: 神大OLK" /></label>
-    <div class="mact">
-      <button type="button" class="secondary" id="closeProfileBtn">キャンセル</button>
-      <button type="button" id="saveProfileBtn">保存</button>
-    </div>
-  </div>
 </div>
 
 <script>
@@ -213,7 +201,6 @@
     return data;
   }
 
-  // ログイン ⇔ 利用申請 切り替え
   $("toReqLink").addEventListener("click", () => {
     $("loginView").style.display = "none";
     $("reqView").style.display = "block";
@@ -225,7 +212,6 @@
     $("authErr").textContent = "";
   });
 
-  // 利用申請送信
   $("reqSubmitBtn").addEventListener("click", async () => {
     const user_key = $("reqKey").value.trim();
     const name = $("reqName").value.trim();
@@ -330,42 +316,13 @@
     `;
   }
 
-  $("profileBtn").addEventListener("click", () => {
-    $("pName").value = myProfile.name;
-    $("pClub").value = myProfile.club;
-    $("profileModal").classList.add("open");
-  });
-  $("closeProfileBtn").addEventListener("click", () => $("profileModal").classList.remove("open"));
-  $("saveProfileBtn").addEventListener("click", async () => {
-    $("loadingBar").textContent = "プロフィールを保存中...";
-    $("loadingBar").style.display = "block";
-    try {
-      const res = await apiPost({
-        action: "updateMyProfile",
-        name: $("pName").value.trim(),
-        club: $("pClub").value.trim()
-      });
-      myProfile.name = res.name;
-      myProfile.club = res.club;
-      renderHeaderUser();
-      $("profileModal").classList.remove("open");
-    } catch (err) {
-      alert("保存エラー: " + err.message);
-    } finally {
-      $("loadingBar").style.display = "none";
-    }
-  });
-
   $("authSubmitBtn").addEventListener("click", () => tryLogin($("authKeyInput").value));
   $("authKeyInput").addEventListener("keydown", (e) => { if (e.key === "Enter") tryLogin($("authKeyInput").value); });
   $("reloadBtn").addEventListener("click", loadHome);
   $("logoutBtn").addEventListener("click", () => { sessionStorage.removeItem("lc_auth_key"); location.reload(); });
 
-  if (authKey) {
-    tryLogin(authKey);
-  } else {
-    $("authOverlay").style.display = "flex";
-  }
+  if (authKey) tryLogin(authKey);
+  else $("authOverlay").style.display = "flex";
 })();
 </script>
 </body>
