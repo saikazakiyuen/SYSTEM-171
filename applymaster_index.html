@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>APPLY-MASTER - SYSTEM-171</title>
+  <style>
+    * { box-sizing: border-box; border-radius: 0 !important; }
+    body { margin: 0; font-family: "Meiryo", sans-serif; background: #f5f7fa; color: #212121; font-size: 14px; }
+
+    /* PC版ヘッダー */
+    header {
+      background: #263238; color: #fff; height: 80px; padding: 0 24px;
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: nowrap; gap: 16px; transition: background 0.2s;
+    }
+    header.is-admin { background: #1b4332; }
+    .header-left { display: flex; align-items: center; gap: 16px; flex-shrink: 0; }
+    .header-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .site-logo { height: 40px; width: auto; display: block; }
+    .logo-sep { width: 1px; height: 34px; background: #546e7a; flex-shrink: 0; }
+    .welcome-text { font-size: 13px; color: #eceff1; margin-right: 4px; }
+    .admin-tag { color: #ff5252; font-weight: 700; margin-left: 2px; }
+    .mgr-tag { color: #ffd54f; font-weight: 700; margin-left: 2px; }
+
+    button { cursor: pointer; background: #1976d2; color: #fff; border: none; padding: 7px 14px; font-size: 13px; font-weight: 500; }
+    button:hover { opacity: 0.9; }
+    button.secondary { background: #546e7a; }
+    button.create-btn { background: #2e7d32; }
+    button.danger { background: #c62828; padding: 4px 8px; font-size: 12px; }
+    button:disabled { background: #b0bec5; cursor: not-allowed; }
+
+    #loadingBar { display: none; background: #e3f2fd; color: #0d47a1; padding: 6px 20px; font-size: 12px; border-bottom: 1px solid #90caf9; }
+
+    .container { max-width: 1000px; margin: 20px auto; padding: 0 16px; display: grid; gap: 20px; }
+    .card { background: #fff; border: 1px solid #cfd8dc; padding: 16px 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+    .card-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; border-bottom: 2px solid #eceff1; padding-bottom: 8px; }
+    .card-head h2 { margin: 0; font-size: 16px; color: #263238; }
+
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid #eceff1; padding: 9px 10px; text-align: left; white-space: nowrap; }
+    th { background: #f5f7fa; color: #455a64; font-weight: 600; }
+    tr:hover td { background: #f8fbff; }
+    .event-link { color: #1565c0; font-weight: 600; text-decoration: none; }
+    .event-link:hover { text-decoration: underline; }
+    .badge-open { display: inline-block; padding: 2px 8px; font-size: 11px; font-weight: 600; background: #e8f5e9; color: #2e7d32; }
+    .badge-closed { display: inline-block; padding: 2px 8px; font-size: 11px; font-weight: 600; background: #eceff1; color: #607d8b; }
+    .empty { color: #78909c; text-align: center; padding: 20px; }
+    .error { display: none; background: #ffebee; color: #b71c1c; border: 1px solid #ef9a9a; padding: 8px 12px; }
+
+    /* 新規募集作成モーダル */
+    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 150; align-items: center; justify-content: center; padding: 12px; }
+    .modal-bg.open { display: flex; }
+    .modal { background: #fff; width: 100%; max-width: 640px; max-height: 92vh; overflow-y: auto; padding: 18px 22px; }
+    .modal h2 { margin: 0 0 14px; font-size: 16px; color: #263238; border-bottom: 2px solid #eceff1; padding-bottom: 8px; }
+    .frow { display: flex; gap: 12px; flex-wrap: wrap; }
+    .fgroup { margin-bottom: 12px; flex: 1; min-width: 180px; }
+    .fgroup label { display: block; font-size: 12px; font-weight: 600; color: #455a64; margin-bottom: 4px; }
+    .fgroup input[type="text"], .fgroup input[type="url"], .fgroup select, .fgroup textarea {
+      width: 100%; padding: 7px 10px; border: 1px solid #b0bec5; font-size: 14px; font-family: inherit;
+    }
+    .fgroup textarea { min-height: 76px; resize: vertical; }
+    .chk-row { display: flex; align-items: center; gap: 8px; margin: 10px 0 14px; font-size: 13px; font-weight: 600; color: #37474f; }
+    .custom-q-box { background: #f8fafc; border: 1px solid #cfd8dc; padding: 10px 12px; margin-bottom: 12px; }
+    .custom-q-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 12px; font-weight: 700; color: #37474f; }
+    .cq-item { display: flex; gap: 6px; margin-bottom: 6px; align-items: center; flex-wrap: wrap; }
+    .cq-item input { flex: 1; min-width: 140px; padding: 5px 8px; border: 1px solid #b0bec5; font-size: 13px; }
+    .mact { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+    /* スマホ版（幅768px以下） */
+    @media (max-width: 768px) {
+      header {
+        height: auto;
+        padding: 12px 12px 10px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+      }
+      .header-left { width: 100%; display: flex; align-items: center; gap: 0; }
+      .header-left a, .header-left > img { flex: 1; display: flex; justify-content: center; align-items: center; }
+      .logo-sep { height: 28px; margin: 0 8px; }
+      .site-logo { height: auto; max-height: 32px; max-width: 100%; }
+      .welcome-text { display: none; }
+      .header-right { width: 100%; display: flex; gap: 6px; }
+      .header-right button { flex: 1; padding: 8px 4px; font-size: 12px; white-space: nowrap; }
+      .container { margin: 14px auto; padding: 0 10px; }
+      .card { padding: 12px 12px; }
+      .modal { padding: 14px 14px; }
+      .fgroup input, .fgroup select, .fgroup textarea { font-size: 16px; }
+    }
+  </style>
+</head>
+<body>
+
+<header id="pageHeader">
+  <div class="header-left">
+    <a href="index.html" title="SYSTEM-171 トップへ">
+      <img src="system-171_logo.svg" alt="SYSTEM-171" class="site-logo" />
+    </a>
+    <div class="logo-sep"></div>
+    <img src="APPLY-MASTER_logo.svg" alt="APPLY-MASTER" class="site-logo" />
+  </div>
+  <div class="header-right">
+    <span id="welcomeText" class="welcome-text"></span>
+    <button type="button" id="createBtn" class="create-btn" style="display:none;">＋ 新規募集を作成</button>
+    <button type="button" id="adminBtn" style="display:none; background:#d32f2f;" onclick="location.href='admin.html'">管理者メニュー</button>
+    <button type="button" id="logoutBtn" class="secondary">ログアウト</button>
+  </div>
+</header>
+
+<div id="loadingBar">データを読み込み中...</div>
+
+<div class="container">
+  <div class="error" id="errorBox"></div>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>大会申し込み取りまとめ一覧</h2>
+      <button type="button" id="reloadBtn" class="secondary" style="font-size:12px;">更新</button>
+    </div>
+    <div id="eventsArea" class="table-scroll"><div class="empty">読み込み中...</div></div>
+  </section>
+</div>
+
+<!-- 新規募集作成モーダル -->
+<div class="modal-bg" id="createModal">
+  <div class="modal">
+    <h2>新規申し込み募集を作成</h2>
+    <div class="fgroup">
+      <label>大会名（必須）</label>
+      <input type="text" id="cName" placeholder="例: 第44回ウエスタンカップ" />
+    </div>
+    <div class="frow">
+      <div class="fgroup">
+        <label>開催日</label>
+        <input type="text" id="cDate" placeholder="例: 2027/02/15" />
+      </div>
+      <div class="fgroup">
+        <label>部内締切日時（必須）</label>
+        <input type="text" id="cDeadline" placeholder="例: 2027/01/20 23:59" />
+      </div>
+    </div>
+    <div class="fgroup">
+      <label>JOY 大会ページURL（任意）</label>
+      <input type="url" id="cJoyUrl" placeholder="https://japan-o-entry.com/event/view/..." />
+    </div>
+    <div class="fgroup">
+      <label>詳細・連絡事項（要項の注意点など）</label>
+      <textarea id="cDesc" placeholder="参加費、集合場所、特記事項などを記載してください。"></textarea>
+    </div>
+    <div class="frow">
+      <div class="fgroup">
+        <label>募集クラス（1行に1クラス・必須）</label>
+        <textarea id="cClasses" placeholder="M21A&#10;W21A&#10;M21AS&#10;W21AS&#10;M21B&#10;W21B"></textarea>
+      </div>
+      <div class="fgroup">
+        <label>計時カード種別</label>
+        <select id="cCardType">
+          <option value="SI">SIカード（レンタル/マイSI）</option>
+          <option value="Eカード">Eカード（レンタル/マイEカード）</option>
+          <option value="不要">不要</option>
+        </select>
+        <label class="chk-row" style="margin-top:16px;">
+          <input type="checkbox" id="cCarpool" checked style="transform:scale(1.2);" />
+          配車利用の希望をとる
+        </label>
+      </div>
+    </div>
+
+    <div class="custom-q-box">
+      <div class="custom-q-head">
+        <span>追加の質問（任意：地図購入、弁当、前泊など）</span>
+        <button type="button" id="addCqBtn" class="secondary" style="padding:3px 8px; font-size:11px;">＋ 質問を追加</button>
+      </div>
+      <div id="cqList"></div>
+      <div style="font-size:11px; color:#607d8b;">※選択肢をカンマ区切りで入力（例: <code>購入する, 購入しない</code>）。空欄にすると自由記述欄になります。</div>
+    </div>
+
+    <div class="mact">
+      <button type="button" class="secondary" id="closeCreateBtn">キャンセル</button>
+      <button type="button" id="saveCreateBtn" class="create-btn">募集を作成</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const GAS_URL = "https://script.google.com/macros/s/AKfycbzRCmZfijDbWq2SDVqwOl82cEILPEAYpodDdP9jPKwUcOyXHB9x5SkcYKG8FFLMAt8mPw/exec";
+  const authKey = sessionStorage.getItem("lc_auth_key") || "";
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+
+  if (!authKey) {
+    alert("ログインが必要です。トップページへ戻ります。");
+    location.href = "index.html";
+    return;
+  }
+
+  let myRole = "user";
+  let isMgr = false;
+
+  async function apiPost(payload) {
+    const res = await fetch(GAS_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ ...payload, key: authKey })
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || "サーバーエラー");
+    return data;
+  }
+
+  function isClosed(deadlineStr) {
+    if (!deadlineStr) return false;
+    const d = new Date(deadlineStr.replace(/-/g, "/"));
+    if (isNaN(d.getTime())) return false;
+    return Date.now() > d.getTime();
+  }
+
+  async function loadList() {
+    $("errorBox").style.display = "none";
+    $("loadingBar").style.display = "block";
+    try {
+      const res = await apiPost({ action: "listApplyEvents" });
+      myRole = res.role || "user";
+      isMgr = Boolean(res.is_apply_mgr) || myRole === "admin";
+      const dispName = res.name || authKey;
+
+      $("pageHeader").classList.toggle("is-admin", myRole === "admin");
+      $("adminBtn").style.display = myRole === "admin" ? "inline-block" : "none";
+      $("createBtn").style.display = isMgr ? "inline-block" : "none";
+
+      let tags = "";
+      if (myRole === "admin") tags += `<span class="admin-tag">【管理者権限】</span>`;
+      else if (res.is_apply_mgr) tags += `<span class="mgr-tag">【取りまとめ担当】</span>`;
+      $("welcomeText").innerHTML = `ようこそ ${esc(dispName)}さん${tags}`;
+
+      renderEvents(res.events || []);
+    } catch (err) {
+      $("errorBox").textContent = "読み込みエラー: " + err.message;
+      $("errorBox").style.display = "block";
+    } finally {
+      $("loadingBar").style.display = "none";
+    }
+  }
+
+  function renderEvents(events) {
+    if (!events.length) {
+      $("eventsArea").innerHTML = `<div class="empty">現在登録されている大会募集はありません。</div>`;
+      return;
+    }
+    $("eventsArea").innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>状況</th>
+            <th>開催日</th>
+            <th>大会名</th>
+            <th>部内締切</th>
+            <th>申込人数</th>
+            <th>JOY</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${events.map(ev => {
+            const closed = isClosed(ev.deadline);
+            return `
+              <tr>
+                <td>${closed ? `<span class="badge-closed">締切済</span>` : `<span class="badge-open">受付中</span>`}</td>
+                <td>${esc(ev.event_date)}</td>
+                <td><a class="event-link" href="applymaster_view.html?apply_id=${encodeURIComponent(ev.apply_id)}">${esc(ev.event_name)}</a></td>
+                <td style="color:${closed ? "#78909c" : "#c62828"}; font-weight:600;">${esc(ev.deadline)}</td>
+                <td><b>${ev.entry_count}名</b></td>
+                <td>${ev.joy_url ? `<a href="${esc(ev.joy_url)}" target="_blank" rel="noopener" style="color:#1976d2;">JOY↗</a>` : "-"}</td>
+              </tr>
+            `;
+          }).join("")}
+        </tbody>
+      </table>
+    `;
+  }
+
+  // カスタム質問行の追加
+  function addCqRow(title = "", opts = "") {
+    const div = document.createElement("div");
+    div.className = "cq-item";
+    div.innerHTML = `
+      <input type="text" class="cq-title" placeholder="質問名 (例: 地図購入)" value="${esc(title)}" />
+      <input type="text" class="cq-opts" placeholder="選択肢 (カンマ区切り)" value="${esc(opts)}" />
+      <button type="button" class="danger cq-del">×</button>
+    `;
+    div.querySelector(".cq-del").addEventListener("click", () => div.remove());
+    $("cqList").appendChild(div);
+  }
+
+  $("addCqBtn").addEventListener("click", () => addCqRow());
+
+  $("createBtn").addEventListener("click", () => {
+    $("cName").value = "";
+    $("cDate").value = "";
+    $("cDeadline").value = "";
+    $("cJoyUrl").value = "";
+    $("cDesc").value = "";
+    $("cClasses").value = "";
+    $("cCardType").value = "SI";
+    $("cCarpool").checked = true;
+    $("cqList").innerHTML = "";
+    $("createModal").classList.add("open");
+  });
+  $("closeCreateBtn").addEventListener("click", () => $("createModal").classList.remove("open"));
+
+  $("saveCreateBtn").addEventListener("click", async () => {
+    const event_name = $("cName").value.trim();
+    const deadline = $("cDeadline").value.trim();
+    const classes = $("cClasses").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    if (!event_name) return alert("大会名を入力してください。");
+    if (!deadline) return alert("部内締切日時を入力してください。");
+    if (!classes.length) return alert("募集クラスを1つ以上入力してください。");
+
+    const custom_qs = [];
+    $("cqList").querySelectorAll(".cq-item").forEach(row => {
+      const title = row.querySelector(".cq-title").value.trim();
+      const opts = row.querySelector(".cq-opts").value.split(/[,、]/).map(s => s.trim()).filter(Boolean);
+      if (title) custom_qs.push({ title, options: opts });
+    });
+
+    $("saveCreateBtn").disabled = true;
+    $("loadingBar").textContent = "募集を作成中...";
+    $("loadingBar").style.display = "block";
+    try {
+      const res = await apiPost({
+        action: "createApplyEvent",
+        event_name,
+        event_date: $("cDate").value.trim(),
+        deadline,
+        joy_url: $("cJoyUrl").value.trim(),
+        description: $("cDesc").value,
+        classes,
+        card_type: $("cCardType").value,
+        use_carpool: $("cCarpool").checked,
+        custom_qs
+      });
+      location.href = `applymaster_view.html?apply_id=${encodeURIComponent(res.event.apply_id)}`;
+    } catch (err) {
+      alert("作成エラー: " + err.message);
+      $("saveCreateBtn").disabled = false;
+      $("loadingBar").style.display = "none";
+    }
+  });
+
+  $("reloadBtn").addEventListener("click", loadList);
+  $("logoutBtn").addEventListener("click", () => {
+    sessionStorage.removeItem("lc_auth_key");
+    location.href = "index.html";
+  });
+
+  loadList();
+})();
+</script>
+</body>
+</html>
