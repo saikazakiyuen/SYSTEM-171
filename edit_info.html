@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>利用者情報編集 - SYSTEM-171</title>
+  <style>
+    * { box-sizing: border-box; border-radius: 0 !important; }
+    body { margin: 0; font-family: "Meiryo", sans-serif; background: #f5f7fa; color: #212121; font-size: 14px; }
+
+    /* PC版ヘッダー */
+    header {
+      background: #263238; color: #fff; height: 80px; padding: 0 24px;
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: nowrap; gap: 16px; transition: background 0.2s;
+    }
+    header.is-admin { background: #1b4332; }
+    .header-left { display: flex; align-items: center; gap: 16px; flex-shrink: 0; }
+    .header-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .site-logo { height: 40px; width: auto; display: block; }
+    .logo-sep { width: 1px; height: 34px; background: #546e7a; flex-shrink: 0; }
+    .welcome-text { font-size: 13px; color: #eceff1; margin-right: 4px; }
+    .admin-tag { color: #ff5252; font-weight: 700; margin-left: 2px; }
+
+    button { cursor: pointer; background: #1976d2; color: #fff; border: none; padding: 7px 14px; font-size: 13px; font-weight: 500; }
+    button:hover { opacity: 0.9; }
+    button.secondary { background: #546e7a; }
+    button.save-btn { background: #2e7d32; width: 100%; padding: 10px; font-size: 14px; }
+
+    #loadingBar { display: none; background: #e3f2fd; color: #0d47a1; padding: 6px 20px; font-size: 12px; border-bottom: 1px solid #90caf9; }
+
+    .container { max-width: 540px; margin: 28px auto; padding: 0 16px; }
+    .card { background: #fff; border: 1px solid #cfd8dc; padding: 20px 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+    .card h2 { margin: 0 0 16px; font-size: 16px; color: #263238; border-bottom: 2px solid #eceff1; padding-bottom: 8px; }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 12px; font-weight: 600; color: #455a64; margin-bottom: 4px; }
+    .form-group input { width: 100%; padding: 8px 10px; border: 1px solid #b0bec5; font-size: 16px; background: #fff; }
+    .form-group input[readonly] { background: #eceff1; color: #546e7a; }
+    .msg { margin-top: 12px; font-size: 13px; min-height: 18px; }
+
+    /* スマホ版ヘッダー（幅768px以下） */
+    @media (max-width: 768px) {
+      header {
+        height: auto;
+        padding: 12px 12px 10px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+      }
+      .header-left { width: 100%; display: flex; align-items: center; gap: 0; }
+      .header-left a, .header-left > img { flex: 1; display: flex; justify-content: center; align-items: center; }
+      .logo-sep { height: 28px; margin: 0 8px; }
+      .site-logo { height: auto; max-height: 32px; max-width: 100%; }
+      .welcome-text { display: none; }
+      .header-right { width: 100%; display: flex; gap: 8px; }
+      .header-right button { flex: 1; padding: 8px 6px; font-size: 12px; }
+      .container { margin: 18px auto; }
+    }
+  </style>
+</head>
+<body>
+
+<header id="pageHeader">
+  <div class="header-left">
+    <a href="index.html" title="SYSTEM-171 トップへ">
+      <img src="system-171_logo.svg" alt="SYSTEM-171" class="site-logo" />
+    </a>
+    <div class="logo-sep"></div>
+    <img src="joho_logo.svg" alt="利用者情報" class="site-logo" />
+  </div>
+  <div class="header-right">
+    <span id="welcomeText" class="welcome-text"></span>
+    <button type="button" id="adminBtn" style="display:none; background:#d32f2f;" onclick="location.href='admin.html'">管理者メニュー</button>
+    <button type="button" id="logoutBtn" class="secondary">ログアウト</button>
+  </div>
+</header>
+
+<div id="loadingBar">読み込み中...</div>
+
+<main class="container">
+  <section class="card">
+    <h2>自分のプロフィール編集</h2>
+    <div class="form-group">
+      <label>アクセスキー（変更不可）</label>
+      <input type="text" id="pKey" readonly />
+    </div>
+    <div class="form-group">
+      <label>氏名</label>
+      <input type="text" id="pName" placeholder="例: 鈴木 湊大" />
+    </div>
+    <div class="form-group">
+      <label>所属</label>
+      <input type="text" id="pClub" placeholder="例: 神大OLK" />
+    </div>
+    <button type="button" id="saveBtn" class="save-btn">変更を保存</button>
+    <div id="msgBox" class="msg"></div>
+  </section>
+</main>
+
+<script>
+(function () {
+  const GAS_URL = "https://script.google.com/macros/s/AKfycbzRCmZfijDbWq2SDVqwOl82cEILPEAYpodDdP9jPKwUcOyXHB9x5SkcYKG8FFLMAt8mPw/exec";
+  const authKey = sessionStorage.getItem("lc_auth_key") || "";
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+
+  if (!authKey) {
+    alert("ログインが必要です。トップページへ戻ります。");
+    location.href = "index.html";
+    return;
+  }
+
+  let myRole = "user";
+
+  function renderHeader(name) {
+    const dispName = name || authKey;
+    const isAdmin = myRole === "admin";
+    $("pageHeader").classList.toggle("is-admin", isAdmin);
+    $("adminBtn").style.display = isAdmin ? "inline-block" : "none";
+    $("welcomeText").innerHTML = `ようこそ ${esc(dispName)}さん` + (isAdmin ? `<span class="admin-tag">【管理者権限】</span>` : "");
+  }
+
+  async function apiPost(payload) {
+    const res = await fetch(GAS_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ ...payload, key: authKey })
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || "サーバーエラー");
+    return data;
+  }
+
+  async function init() {
+    $("loadingBar").style.display = "block";
+    try {
+      const v = await apiPost({ action: "verify" });
+      myRole = v.role || "user";
+      $("pKey").value = authKey;
+      $("pName").value = v.name || "";
+      $("pClub").value = v.club || "";
+      renderHeader(v.name || "");
+    } catch (err) {
+      alert("認証エラー: " + err.message);
+      location.href = "index.html";
+    } finally {
+      $("loadingBar").style.display = "none";
+    }
+  }
+
+  $("saveBtn").addEventListener("click", async () => {
+    $("msgBox").textContent = "";
+    $("saveBtn").disabled = true;
+    $("loadingBar").textContent = "保存中...";
+    $("loadingBar").style.display = "block";
+    try {
+      const res = await apiPost({
+        action: "updateMyProfile",
+        name: $("pName").value.trim(),
+        club: $("pClub").value.trim()
+      });
+      renderHeader(res.name);
+      $("msgBox").style.color = "#2e7d32";
+      $("msgBox").textContent = "プロフィールを保存しました。";
+    } catch (err) {
+      $("msgBox").style.color = "#c62828";
+      $("msgBox").textContent = "保存エラー: " + err.message;
+    } finally {
+      $("saveBtn").disabled = false;
+      $("loadingBar").style.display = "none";
+    }
+  });
+
+  $("logoutBtn").addEventListener("click", () => {
+    sessionStorage.removeItem("lc_auth_key");
+    location.href = "index.html";
+  });
+
+  init();
+})();
+</script>
+</body>
+</html>
