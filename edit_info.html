@@ -152,4 +152,97 @@
 
 <script>
 (function () {
-  const GAS_URL = "
+  const GAS_URL = "https://script.google.com/macros/s/AKfycbzRCmZfijDbWq2SDVqwOl82cEILPEAYpodDdP9jPKwUcOyXHB9x5SkcYKG8FFLMAt8mPw/exec";
+  const authKey = sessionStorage.getItem("lc_auth_key") || "";
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+
+  if (!authKey) {
+    alert("ログインが必要です。トップページへ戻ります。");
+    location.href = "index.html";
+    return;
+  }
+
+  let myRole = "user";
+
+  function renderHeader(name) {
+    const dispName = name || authKey;
+    const isAdmin = myRole === "admin";
+    $("pageHeader").classList.toggle("is-admin", isAdmin);
+    $("adminBtn").style.display = isAdmin ? "inline-block" : "none";
+    $("welcomeText").innerHTML = `ようこそ ${esc(dispName)}さん` + (isAdmin ? `<span class="admin-tag">【管理者権限】</span>` : "");
+  }
+
+  async function apiPost(payload) {
+    const res = await fetch(GAS_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ ...payload, key: authKey })
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || "サーバーエラー");
+    return data;
+  }
+
+  async function init() {
+    $("loadingBar").style.display = "block";
+    try {
+      const v = await apiPost({ action: "verify" });
+      myRole = v.role || "user";
+      $("pKey").value = authKey;
+      $("pName").value = v.name || "";
+      $("pClub").value = v.club || "";
+      $("pJoaYears").value = v.joa_years || "";
+      $("pSiNo").value = v.si_no || "";
+      $("pEcardNo").value = v.ecard_no || "";
+      $("pAllergy").value = v.allergy || "";
+      $("pMainPickup").value = v.main_pickup || "";
+      $("pHomePickup").value = v.home_pickup || "";
+      renderHeader(v.name || "");
+    } catch (err) {
+      alert("認証エラー: " + err.message);
+      location.href = "index.html";
+    } finally {
+      $("loadingBar").style.display = "none";
+    }
+  }
+
+  $("saveBtn").addEventListener("click", async () => {
+    $("msgBox").textContent = "";
+    $("saveBtn").disabled = true;
+    $("loadingBar").textContent = "保存中...";
+    $("loadingBar").style.display = "block";
+    try {
+      const res = await apiPost({
+        action: "updateMyProfile",
+        name: $("pName").value.trim(),
+        club: $("pClub").value.trim(),
+        joa_years: $("pJoaYears").value.trim(),
+        si_no: $("pSiNo").value.trim(),
+        ecard_no: $("pEcardNo").value.trim(),
+        allergy: $("pAllergy").value.trim(),
+        main_pickup: $("pMainPickup").value,
+        home_pickup: $("pHomePickup").value.trim()
+      });
+      renderHeader(res.name);
+      $("msgBox").style.color = "#2e7d32";
+      $("msgBox").textContent = "プロフィールを保存しました。";
+    } catch (err) {
+      $("msgBox").style.color = "#c62828";
+      $("msgBox").textContent = "保存エラー: " + err.message;
+    } finally {
+      $("saveBtn").disabled = false;
+      $("loadingBar").style.display = "none";
+    }
+  });
+
+  $("logoutBtn").addEventListener("click", () => {
+    sessionStorage.removeItem("lc_auth_key");
+    location.href = "index.html";
+  });
+
+  init();
+})();
+</script>
+</body>
+</html>
