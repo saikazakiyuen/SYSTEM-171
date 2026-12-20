@@ -5,34 +5,28 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LAP-M@STER WEB</title>
   <style>
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; border-radius: 0 !important; }
     body { margin: 0; font-family: "Meiryo", sans-serif; background: #f5f7fa; color: #212121; font-size: 13px; }
+
+    /* PC版ヘッダー */
     header {
-      background: #263238;
-      color: #fff;
-      height: 80px;           /* 高さを80pxで固定（現状の約1.5倍） */
-      padding: 0 24px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: nowrap;      /* 折り返しによる高さ変動を防止 */
-      gap: 16px;
-      overflow-x: auto;       /* 画面が極端に狭い場合のみ横スクロール */
-      transition: background 0.2s;
+      background: #263238; color: #fff; height: 80px; padding: 0 24px;
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: nowrap; gap: 16px; transition: background 0.2s;
     }
-    header.is-admin { background: #1b4332; } /* admin.html は最初から #1b4332 */
+    header.is-admin { background: #1b4332; }
     .header-left { display: flex; align-items: center; gap: 16px; flex-shrink: 0; }
+    .header-logos { display: flex; align-items: center; gap: 16px; flex-shrink: 0; }
     .header-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
     .site-logo { height: 40px; width: auto; display: block; }
     .logo-sep { width: 1px; height: 34px; background: #546e7a; flex-shrink: 0; }
-
-    .header-divider { width: 1px; height: 28px; background: #546e7a; }
     header h1 { margin: 0; font-size: 15px; }
     #eventMeta { font-size: 12px; color: #cfd8dc; margin-top: 2px; }
     .welcome-text { font-size: 12px; color: #eceff1; margin-right: 4px; }
     .admin-tag { color: #ff5252; font-weight: 700; margin-left: 2px; }
-    .toolbar { background: #fff; border-bottom: 1px solid #cfd8dc; padding: 10px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-    select, button, input[type="text"], input[type="password"], input[type="number"] { font-size: 13px; padding: 5px 10px; border: 1px solid #b0bec5; border-radius: 4px; background: #fff; }
+
+    .toolbar { background: #fff; border-bottom: 1px solid #cfd8dc; padding: 10px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    select, button, input[type="text"], input[type="password"], input[type="number"] { font-size: 13px; padding: 6px 10px; border: 1px solid #b0bec5; background: #fff; }
     button { cursor: pointer; background: #1976d2; color: #fff; border: none; font-weight: 500; }
     button:hover { opacity: 0.9; }
     button.secondary { background: #546e7a; }
@@ -40,10 +34,11 @@
     button.danger { background: #c62828; padding: 1px 5px; font-size: 11px; }
     button:disabled { background: #b0bec5; cursor: not-allowed; }
     input[readonly] { background: #eceff1; color: #455a64; }
+
     .main { padding: 12px 16px; }
-    .status { margin-bottom: 8px; font-size: 12px; color: #455a64; display: flex; flex-wrap: wrap; gap: 14px; }
-    .error { display: none; background: #ffebee; color: #b71c1c; border: 1px solid #ef9a9a; padding: 8px 12px; border-radius: 4px; margin-bottom: 8px; }
-    .table-wrap { overflow: auto; max-height: calc(100vh - 180px); background: #fff; border: 1px solid #cfd8dc; }
+    .status { margin-bottom: 8px; font-size: 12px; color: #455a64; display: flex; flex-wrap: wrap; gap: 12px; }
+    .error { display: none; background: #ffebee; color: #b71c1c; border: 1px solid #ef9a9a; padding: 8px 12px; margin-bottom: 8px; }
+    .table-wrap { overflow: auto; max-height: calc(100vh - 190px); background: #fff; border: 1px solid #cfd8dc; }
     table.lap-table { border-collapse: separate; border-spacing: 0; width: max-content; font-variant-numeric: tabular-nums; }
     table.lap-table th, table.lap-table td { border-right: 1px solid #e0e0e0; border-bottom: 1px solid #e0e0e0; padding: 4px 6px; white-space: nowrap; text-align: right; }
     .sticky-col { position: sticky; left: 0; z-index: 3; background: #eceff1; text-align: center; font-weight: 600; min-width: 125px; border-right: 2px solid #b0bec5; }
@@ -63,50 +58,84 @@
 
     /* ログイン・利用申請画面 */
     #authOverlay { position: fixed; inset: 0; background: #263238; z-index: 200; display: none; align-items: center; justify-content: center; padding: 16px; overflow-y: auto; }
-    .auth-card { background: #fff; border-radius: 8px; width: 100%; max-width: 390px; box-shadow: 0 8px 24px rgba(0,0,0,0.3); overflow: hidden; }
+    .auth-card { background: #fff; width: 100%; max-width: 390px; box-shadow: 0 8px 24px rgba(0,0,0,0.3); overflow: hidden; }
     .auth-header { background: #1c252a; padding: 18px 20px; text-align: center; }
-    .auth-header img { height: 30px; width: auto; max-width: 100%; }
+    .auth-header img { height: 32px; width: auto; max-width: 100%; }
     .auth-body { padding: 20px 24px 24px; }
     .auth-body h2 { margin: 0 0 6px; font-size: 16px; }
     .auth-body p { margin: 0 0 12px; font-size: 12px; color: #546e7a; }
     .auth-body label { display: block; font-size: 12px; font-weight: 600; color: #37474f; margin-bottom: 10px; }
     .auth-body .field-note { display: block; font-weight: normal; font-size: 11px; color: #607d8b; margin-top: 2px; }
-    .auth-body input { width: 100%; margin-top: 4px; margin-bottom: 8px; padding: 8px 10px; border: 1px solid #b0bec5; border-radius: 4px; font-size: 13px; }
-    .auth-body button { width: 100%; padding: 8px; }
+    .auth-body input { width: 100%; margin-top: 4px; margin-bottom: 8px; padding: 8px 10px; border: 1px solid #b0bec5; font-size: 16px; }
+    .auth-body button { width: 100%; padding: 9px; }
     .auth-switch { text-align: center; margin-top: 12px; font-size: 12px; }
     .auth-switch a { color: #1976d2; text-decoration: none; cursor: pointer; }
     .auth-switch a:hover { text-decoration: underline; }
-    .req-info { background: #f5f7fa; border: 1px solid #cfd8dc; border-radius: 4px; padding: 10px 12px; font-size: 11px; color: #455a64; line-height: 1.6; margin: 10px 0 12px; }
+    .req-info { background: #f5f7fa; border: 1px solid #cfd8dc; padding: 10px 12px; font-size: 11px; color: #455a64; line-height: 1.6; margin: 10px 0 12px; }
     #authErr, #reqMsg { font-size: 12px; margin-top: 8px; min-height: 16px; }
     #authErr { color: #c62828; }
 
     /* モーダル共通 */
-    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 100; align-items: center; justify-content: center; padding: 16px; }
+    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 100; align-items: center; justify-content: center; padding: 12px; }
     .modal-bg.open { display: flex; }
-    .modal { background: #fff; border-radius: 8px; width: 100%; max-width: 680px; max-height: 92vh; overflow-y: auto; padding: 16px 20px; }
+    .modal { background: #fff; width: 100%; max-width: 680px; max-height: 92vh; overflow-y: auto; padding: 16px 20px; }
     .modal h2 { margin: 0 0 10px; font-size: 15px; }
     .frow { display: flex; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; align-items: flex-end; }
     .frow label { display: flex; flex-direction: column; font-size: 12px; flex: 1; min-width: 130px; }
-    .bulk-box { background: #f8fafc; border: 1px solid #e0e0e0; border-radius: 4px; padding: 8px 10px; margin-bottom: 10px; font-size: 12px; }
-    .bulk { width: 100%; height: 42px; font-family: monospace; font-size: 12px; margin-top: 4px; padding: 4px; border: 1px solid #b0bec5; border-radius: 4px; }
+    .bulk-box { background: #f8fafc; border: 1px solid #e0e0e0; padding: 8px 10px; margin-bottom: 10px; font-size: 12px; }
+    .bulk { width: 100%; height: 42px; font-family: monospace; font-size: 12px; margin-top: 4px; padding: 4px; border: 1px solid #b0bec5; }
     .mact { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
     #loadingBar { display: none; background: #e3f2fd; color: #0d47a1; padding: 6px 16px; font-size: 12px; border-bottom: 1px solid #90caf9; }
 
     /* 双方向入力テーブル & コース編集テーブル */
-    .input-table-wrap { max-height: 44vh; overflow-y: auto; border: 1px solid #cfd8dc; border-radius: 4px; }
+    .input-table-wrap { max-height: 44vh; overflow: auto; border: 1px solid #cfd8dc; }
     table.input-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    table.input-table th { position: sticky; top: 0; z-index: 2; background: #eceff1; color: #37474f; font-size: 12px; padding: 6px 8px; border-bottom: 1px solid #b0bec5; text-align: center; }
-    table.input-table td { border-bottom: 1px solid #eceff1; padding: 4px 8px; text-align: center; vertical-align: middle; }
+    table.input-table th { position: sticky; top: 0; z-index: 2; background: #eceff1; color: #37474f; font-size: 12px; padding: 6px 6px; border-bottom: 1px solid #b0bec5; text-align: center; white-space: nowrap; }
+    table.input-table td { border-bottom: 1px solid #eceff1; padding: 4px 6px; text-align: center; vertical-align: middle; }
     table.input-table tr.start-row td { background: #fff8e1; border-bottom: 2px solid #ffe082; font-weight: 600; }
     table.input-table tr.invalid-row td { background: #f5f5f5; color: #90a4ae; }
     .leg-name { font-weight: 600; color: #37474f; white-space: nowrap; }
-    .lap-inp { width: 88px; padding: 4px 6px; font-family: monospace; text-align: right; }
+    .lap-inp { width: 84px; padding: 4px 6px; font-family: monospace; text-align: right; }
     .cum-wrap { display: inline-flex; align-items: center; gap: 3px; }
-    .cum-min, .cum-sec { width: 48px; padding: 4px 5px; font-family: monospace; text-align: right; }
+    .cum-min, .cum-sec { width: 46px; padding: 4px 4px; font-family: monospace; text-align: right; }
     .input-err { border-color: #d32f2f !important; background: #ffebee !important; }
     .inv-chk { transform: scale(1.15); cursor: pointer; }
     .modal-hint { font-size: 11px; color: #607d8b; margin-top: 6px; line-height: 1.5; }
     .ce-inp { width: 100%; padding: 4px 6px; font-size: 13px; }
+
+    /* スマホ版（幅768px以下） */
+    @media (max-width: 768px) {
+      header {
+        height: auto;
+        padding: 12px 12px 10px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+      }
+      .header-left { flex-direction: column; align-items: stretch; gap: 8px; width: 100%; }
+      .header-logos { width: 100%; gap: 0; }
+      .header-logos a { flex: 1; display: flex; justify-content: center; align-items: center; }
+      .header-logos .logo-sep { height: 28px; margin: 0 8px; }
+      .event-sep { display: none; }
+      .event-head-info { text-align: center; border-top: 1px solid rgba(255,255,255,0.15); padding-top: 6px; }
+      .site-logo { height: auto; max-height: 32px; max-width: 100%; }
+      .welcome-text { display: none; }
+      .header-right { width: 100%; display: flex; gap: 6px; }
+      .header-right button { flex: 1; padding: 8px 6px; font-size: 12px; }
+
+      .toolbar { padding: 8px 10px; gap: 6px; }
+      .toolbar select { flex: 1; min-width: 130px; max-width: none !important; font-size: 14px; }
+      .toolbar button { flex: 1; padding: 7px 6px; font-size: 12px; white-space: nowrap; }
+      .main { padding: 8px 8px; }
+      .table-wrap { max-height: calc(100vh - 260px); }
+      .sticky-col { min-width: 82px; font-size: 11px; padding: 4px 4px; }
+      table.lap-table th, table.lap-table td { padding: 4px 5px; font-size: 12px; }
+      tr.row-name th { min-width: 84px; }
+      .modal { padding: 12px 12px; }
+      .modal input[type="text"], .modal input[type="number"] { font-size: 16px; }
+      .lap-inp { width: 68px; padding: 4px; }
+      .cum-min, .cum-sec { width: 40px; padding: 4px 2px; }
+    }
   </style>
 </head>
 <body>
@@ -163,26 +192,27 @@
 
 <header id="pageHeader">
   <div class="header-left">
-    <a href="index.html" title="SYSTEM-171 トップへ">
-      <img src="system-171_logo.svg" alt="SYSTEM-171" class="site-logo" />
-    </a>
-    <div class="logo-sep"></div>
-    <a href="lapmaster_index.html" title="LAP-M@STER トップへ">
-      <img src="LAP-MASTER_logo.svg" alt="LAP-M@STER WEB" class="site-logo" />
-    </a>
-    <div class="logo-sep"></div>
-    <div>
+    <div class="header-logos">
+      <a href="index.html" title="SYSTEM-171 トップへ">
+        <img src="system-171_logo.svg" alt="SYSTEM-171" class="site-logo" />
+      </a>
+      <div class="logo-sep"></div>
+      <a href="lapmaster_index.html" title="LAP-M@STER トップへ">
+        <img src="LAP-MASTER_logo.svg" alt="LAP-M@STER WEB" class="site-logo" />
+      </a>
+    </div>
+    <div class="logo-sep event-sep"></div>
+    <div class="event-head-info">
       <h1 id="eventTitle">LAP-M@STER WEB</h1>
       <div id="eventMeta">大会を選択してください</div>
     </div>
   </div>
   <div class="header-right">
     <span id="welcomeText" class="welcome-text"></span>
-    <button type="button" class="secondary" style="font-size:12px;" onclick="location.href='lapmaster_index.html'">トップへ戻る</button>
-    <button type="button" id="logoutBtn" class="secondary" style="font-size:12px;">ログアウト</button>
+    <button type="button" class="secondary" onclick="location.href='lapmaster_index.html'">トップへ戻る</button>
+    <button type="button" id="logoutBtn" class="secondary">ログアウト</button>
   </div>
 </header>
-
 
 <div id="loadingBar">通信中...</div>
 
@@ -211,7 +241,7 @@
     <div class="frow">
       <label>氏名（必須）<input type="text" id="mName" placeholder="例: 鈴木 湊大" /></label>
       <label>所属<input type="text" id="mClub" placeholder="例: 神大OLK" /></label>
-      <button type="button" id="toggleOtherRunnerBtn" class="secondary" style="height:30px; font-size:12px; white-space:nowrap;">利用者以外の競技者を登録</button>
+      <button type="button" id="toggleOtherRunnerBtn" class="secondary" style="height:34px; font-size:12px; white-space:nowrap;">利用者以外の競技者を登録</button>
     </div>
     <div class="frow">
       <label style="max-width:260px;">
@@ -230,10 +260,10 @@
       <table class="input-table">
         <thead>
           <tr>
-            <th style="width:82px;">レッグ</th>
-            <th style="width:120px;">ラップタイム</th>
-            <th>累積時間（分：秒）</th>
-            <th style="width:86px;">不正(除外)</th>
+            <th style="width:70px;">レッグ</th>
+            <th style="width:96px;">ラップ</th>
+            <th>累積（分：秒）</th>
+            <th style="width:68px;">不正</th>
           </tr>
         </thead>
         <tbody id="legsTableBody"></tbody>
@@ -243,7 +273,7 @@
       ・ラップ（例: <code>93</code> または <code>1:33</code>）と累積時間（分：秒）は双方向で自動計算されます。<br>
       ・<b>途中からのログ</b>：取れなかった区間は空欄のまま、取れた区間だけ入力すれば比較可能です（記録は <b>参考</b> 表示）。<br>
       ・<b>運営責の不通過</b>：該当レッグを空欄にし、上の「記録（任意）」に最終タイムを入れると<b>完走（順位あり）</b>になります。<br>
-      ・<b>不正(除外)</b>：チェックを入れたレッグは計算・順位から除外され、記録は <b>MP</b> 扱いになります。
+      ・<b>不正</b>：チェックを入れたレッグは計算・順位から除外され、記録は <b>MP</b> 扱いになります。
     </div>
 
     <div class="mact">
@@ -266,10 +296,10 @@
         <thead>
           <tr>
             <th>コース名（必須）</th>
-            <th style="width:95px;">距離 (m)</th>
-            <th style="width:95px;">登距離 (m)</th>
-            <th style="width:95px;">レッグ数</th>
-            <th style="width:60px;">削除</th>
+            <th style="width:86px;">距離(m)</th>
+            <th style="width:86px;">登距離(m)</th>
+            <th style="width:80px;">レッグ数</th>
+            <th style="width:52px;">削除</th>
           </tr>
         </thead>
         <tbody id="courseEditBody"></tbody>
@@ -455,7 +485,6 @@
   const spLbl = (i, n) => i === n - 1 ? "→◎" : `→${i + 1}`;
   const esc = (s) => String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 
-  // 手動ラップからランナーオブジェクトを生成（途中ログ＝参考、運営責手入力記録＝完走、不正＝MP）
   function buildRunnerFromRaw(uid, name, club, rawLaps, legCount, isMine, savedResultStr) {
     const paddedRaw = Array.from({ length: legCount }, (_, i) => rawLaps[i] === undefined ? null : rawLaps[i]);
     const laps = paddedRaw.map((v) => (v != null && v > 0) ? v : null);
@@ -481,25 +510,18 @@
         resultStr = fmtSec(sumSec, true);
       }
     } else if (manualSec != null && manualSec > 0) {
-      // 欠損レッグがあるが運営責等で公式記録が入力されている → 完走扱い
       resSec = manualSec;
       resultStr = fmtSec(manualSec, true);
       isManualResult = true;
     } else {
-      // 途中ログなど
       resSec = null;
       resultStr = "参考";
     }
 
     return {
       uid, name, club: club || "-",
-      resultStr,
-      resultSec: resSec,
-      isManualResult,
-      laps,
-      rawLaps: paddedRaw,
-      isManual: true,
-      isMine: Boolean(isMine)
+      resultStr, resultSec: resSec, isManualResult,
+      laps, rawLaps: paddedRaw, isManual: true, isMine: Boolean(isMine)
     };
   }
 
@@ -930,7 +952,7 @@
     let html = `
       <tr class="start-row">
         <td>スタート時</td>
-        <td style="font-size:11px; color:#607d8b; font-weight:normal;">開始オフセット</td>
+        <td style="font-size:11px; color:#607d8b; font-weight:normal;">開始ズレ</td>
         <td>
           <span class="cum-wrap">
             <input type="text" inputmode="numeric" id="startMin" class="cum-min" value="0" />
