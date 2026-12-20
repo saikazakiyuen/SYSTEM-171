@@ -27,10 +27,11 @@
     button.approve { background: #2e7d32; }
     button.danger { background: #c62828; }
     button.sm { padding: 4px 8px; font-size: 12px; }
-    input, select { font-size: 13px; padding: 6px 8px; border: 1px solid #b0bec5; background: #fff; }
+    input[type="text"], select { font-size: 13px; padding: 6px 8px; border: 1px solid #b0bec5; background: #fff; }
+    .chk-label { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: #37474f; cursor: pointer; white-space: nowrap; }
 
     #loadingBar { display: none; background: #e3f2fd; color: #0d47a1; padding: 6px 20px; font-size: 12px; border-bottom: 1px solid #90caf9; }
-    .container { max-width: 1120px; margin: 18px auto; padding: 0 16px; }
+    .container { max-width: 1160px; margin: 18px auto; padding: 0 16px; }
     .error { display: none; background: #ffebee; color: #b71c1c; border: 1px solid #ef9a9a; padding: 8px 12px; margin-bottom: 12px; }
 
     .tabs { display: flex; gap: 4px; margin-bottom: 14px; border-bottom: 2px solid #cfd8dc; flex-wrap: wrap; }
@@ -48,10 +49,10 @@
 
     .add-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: #f8fafc; border: 1px solid #e0e0e0; padding: 10px 12px; margin-bottom: 14px; }
     .table-scroll { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; min-width: 640px; }
+    table { width: 100%; border-collapse: collapse; min-width: 720px; }
     th, td { border-bottom: 1px solid #eceff1; padding: 7px 6px; text-align: left; }
     th { background: #f5f7fa; color: #455a64; font-weight: 600; white-space: nowrap; }
-    td input, td select { width: 100%; padding: 4px 6px; font-size: 12px; }
+    td input[type="text"], td select { width: 100%; padding: 4px 6px; font-size: 12px; }
     .act-col { white-space: nowrap; width: 120px; }
 
     /* スマホ版（幅768px以下） */
@@ -71,7 +72,7 @@
       .container { margin: 12px auto; padding: 0 10px; }
       .panel { padding: 12px 10px; }
       .tab-btn { flex: 1; font-size: 12px; padding: 7px 6px; text-align: center; }
-      .add-form input, .add-form select, .add-form button { width: 100% !important; min-width: 0 !important; font-size: 15px; }
+      .add-form input[type="text"], .add-form select, .add-form button { width: 100% !important; min-width: 0 !important; font-size: 15px; }
     }
   </style>
 </head>
@@ -107,16 +108,17 @@
       <div id="pendingTableArea" class="table-scroll"><div class="pending-empty">読み込み中...</div></div>
     </div>
 
-    <h2>登録済みユーザーID（アクセスキー）・氏名・所属の管理</h2>
+    <h2>登録済みユーザーID（アクセスキー）・氏名・所属・権限の管理</h2>
     <div class="add-form">
-      <input type="text" id="newUserKey" placeholder="キー（学籍番号等）" style="width:140px;" />
-      <input type="text" id="newUserName" placeholder="氏名" style="width:130px;" />
-      <input type="text" id="newUserClub" placeholder="所属" style="width:130px;" />
-      <input type="text" id="newUserMemo" placeholder="メモ（学年など）" style="flex:1; min-width:130px;" />
+      <input type="text" id="newUserKey" placeholder="キー（学籍番号等）" style="width:130px;" />
+      <input type="text" id="newUserName" placeholder="氏名" style="width:120px;" />
+      <input type="text" id="newUserClub" placeholder="所属" style="width:120px;" />
+      <input type="text" id="newUserMemo" placeholder="メモ（学年など）" style="flex:1; min-width:120px;" />
       <select id="newUserRole">
         <option value="user">一般 (user)</option>
         <option value="admin">管理者 (admin)</option>
       </select>
+      <label class="chk-label"><input type="checkbox" id="newUserApplyMgr" /> 取りまとめ担当</label>
       <button type="button" id="addUserBtn">＋ 追加</button>
     </div>
     <div id="usersTableArea" class="table-scroll"></div>
@@ -270,11 +272,12 @@
       <table>
         <thead>
           <tr>
-            <th style="width:130px;">ユーザーID</th>
-            <th style="width:130px;">氏名</th>
-            <th style="width:130px;">所属</th>
+            <th style="width:120px;">ユーザーID</th>
+            <th style="width:120px;">氏名</th>
+            <th style="width:120px;">所属</th>
             <th>メモ</th>
-            <th style="width:120px;">権限</th>
+            <th style="width:115px;">権限</th>
+            <th style="width:80px; text-align:center;">取りまとめ</th>
             <th class="act-col">操作</th>
           </tr>
         </thead>
@@ -290,6 +293,9 @@
                   <option value="user" ${u.role === "user" ? "selected" : ""}>一般 (user)</option>
                   <option value="admin" ${u.role === "admin" ? "selected" : ""}>管理者 (admin)</option>
                 </select>
+              </td>
+              <td style="text-align:center;">
+                <input type="checkbox" class="u-apply-mgr" ${u.is_apply_mgr ? "checked" : ""} title="取りまとめ担当" style="transform:scale(1.2); cursor:pointer;" />
               </td>
               <td class="act-col">
                 <button type="button" class="sm u-save">保存</button>
@@ -311,7 +317,8 @@
             name: tr.querySelector(".u-name").value,
             club: tr.querySelector(".u-club").value,
             memo: tr.querySelector(".u-memo").value,
-            role: tr.querySelector(".u-role").value
+            role: tr.querySelector(".u-role").value,
+            is_apply_mgr: tr.querySelector(".u-apply-mgr").checked
           });
           await loadAll();
         } catch (e) { showError(e.message); setLoading(""); }
@@ -338,9 +345,11 @@
         name: $("newUserName").value.trim(),
         club: $("newUserClub").value.trim(),
         memo: $("newUserMemo").value.trim(),
-        role: $("newUserRole").value
+        role: $("newUserRole").value,
+        is_apply_mgr: $("newUserApplyMgr").checked
       });
-      $("newUserKey").value = ""; $("newUserName").value = ""; $("newUserClub").value = ""; $("newUserMemo").value = "";
+      $("newUserKey").value = ""; $("newUserName").value = ""; $("newUserClub").value = "";
+      $("newUserMemo").value = ""; $("newUserApplyMgr").checked = false;
       await loadAll();
     } catch (e) { showError(e.message); setLoading(""); }
   });
