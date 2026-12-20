@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>大会申し込み - APPLY-MASTER</title>
+  <style>
+    * { box-sizing: border-box; border-radius: 0 !important; }
+    body { margin: 0; font-family: "Meiryo", sans-serif; background: #f5f7fa; color: #212121; font-size: 13px; }
+
+    /* PC版ヘッダー */
+    header {
+      background: #263238; color: #fff; height: 80px; padding: 0 24px;
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: nowrap; gap: 16px; transition: background 0.2s;
+    }
+    header.is-admin { background: #1b4332; }
+    .header-left { display: flex; align-items: center; gap: 16px; flex-shrink: 0; }
+    .header-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .site-logo { height: 40px; width: auto; display: block; }
+    .logo-sep { width: 1px; height: 34px; background: #546e7a; flex-shrink: 0; }
+    .welcome-text { font-size: 12px; color: #eceff1; margin-right: 4px; }
+    .admin-tag { color: #ff5252; font-weight: 700; margin-left: 2px; }
+    .mgr-tag { color: #ffd54f; font-weight: 700; margin-left: 2px; }
+
+    button { cursor: pointer; background: #1976d2; color: #fff; border: none; padding: 7px 14px; font-size: 13px; font-weight: 500; }
+    button:hover { opacity: 0.9; }
+    button.secondary { background: #546e7a; }
+    button.green { background: #2e7d32; }
+    button.danger { background: #c62828; }
+    button.sm { padding: 3px 8px; font-size: 11px; }
+    button:disabled { background: #b0bec5; cursor: not-allowed; }
+
+    #loadingBar { display: none; background: #e3f2fd; color: #0d47a1; padding: 6px 20px; font-size: 12px; border-bottom: 1px solid #90caf9; }
+
+    .container { max-width: 1120px; margin: 18px auto; padding: 0 16px; display: grid; gap: 18px; }
+    .card { background: #fff; border: 1px solid #cfd8dc; padding: 16px 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+    .card-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; border-bottom: 2px solid #eceff1; padding-bottom: 8px; }
+    .card-head h2 { margin: 0; font-size: 16px; color: #263238; }
+
+    .meta-row { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: #37474f; margin-bottom: 10px; align-items: center; }
+    .badge-open { background: #e8f5e9; color: #2e7d32; padding: 2px 8px; font-size: 11px; font-weight: 700; }
+    .badge-closed { background: #eceff1; color: #607d8b; padding: 2px 8px; font-size: 11px; font-weight: 700; }
+    .desc-box { background: #f8fafc; border: 1px solid #e0e0e0; padding: 10px 12px; white-space: pre-wrap; line-height: 1.6; color: #37474f; margin-bottom: 12px; }
+    .mgr-bar { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 8px; border-top: 1px solid #eceff1; }
+
+    /* 集計ボックス */
+    .summary-grid { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; }
+    .sum-item { background: #f5f7fa; border: 1px solid #cfd8dc; padding: 8px 12px; }
+    .sum-item b { color: #1565c0; }
+
+    /* 参加者テーブル */
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { border: 1px solid #e0e0e0; padding: 6px 8px; text-align: left; white-space: nowrap; }
+    th { background: #eceff1; color: #37474f; font-weight: 600; }
+    tr.mine-row td { background: #f1f8ff; }
+    .empty { color: #78909c; text-align: center; padding: 20px; }
+    .error { display: none; background: #ffebee; color: #b71c1c; border: 1px solid #ef9a9a; padding: 8px 12px; }
+
+    /* モーダル共通 */
+    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 150; align-items: center; justify-content: center; padding: 12px; }
+    .modal-bg.open { display: flex; }
+    .modal { background: #fff; width: 100%; max-width: 620px; max-height: 92vh; overflow-y: auto; padding: 18px 22px; }
+    .modal h2 { margin: 0 0 12px; font-size: 15px; color: #263238; border-bottom: 2px solid #eceff1; padding-bottom: 8px; }
+    .frow { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+    .fgroup { margin-bottom: 12px; flex: 1; min-width: 160px; }
+    .fgroup label { display: block; font-size: 12px; font-weight: 600; color: #455a64; margin-bottom: 4px; }
+    .fgroup input[type="text"], .fgroup input[type="url"], .fgroup select, .fgroup textarea {
+      width: 100%; padding: 7px 10px; border: 1px solid #b0bec5; font-size: 14px; font-family: inherit; background: #fff;
+    }
+    .fgroup textarea { min-height: 68px; resize: vertical; }
+    .sub-box { background: #f8fafc; border: 1px solid #cfd8dc; padding: 10px 12px; margin-bottom: 12px; }
+    .cq-item { display: flex; gap: 6px; margin-bottom: 6px; align-items: center; flex-wrap: wrap; }
+    .cq-item input { flex: 1; min-width: 140px; padding: 5px 8px; border: 1px solid #b0bec5; font-size: 13px; }
+    .mact { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+    /* スマホ版（幅768px以下） */
+    @media (max-width: 768px) {
+      header {
+        height: auto;
+        padding: 12px 12px 10px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+      }
+      .header-left { width: 100%; display: flex; align-items: center; gap: 0; }
+      .header-left a { flex: 1; display: flex; justify-content: center; align-items: center; }
+      .logo-sep { height: 28px; margin: 0 8px; }
+      .site-logo { height: auto; max-height: 32px; max-width: 100%; }
+      .welcome-text { display: none; }
+      .header-right { width: 100%; display: flex; gap: 6px; }
+      .header-right button { flex: 1; padding: 8px 6px; font-size: 12px; }
+      .container { margin: 12px auto; padding: 0 10px; }
+      .card { padding: 12px 12px; }
+      .modal { padding: 14px 12px; }
+      .fgroup input, .fgroup select, .fgroup textarea { font-size: 16px; }
+    }
+  </style>
+</head>
+<body>
+
+<header id="pageHeader">
+  <div class="header-left">
+    <a href="index.html" title="SYSTEM-171 トップへ">
+      <img src="system-171_logo.svg" alt="SYSTEM-171" class="site-logo" />
+    </a>
+    <div class="logo-sep"></div>
+    <a href="applymaster_index.html" title="APPLY-MASTER 一覧へ">
+      <img src="APPLY-MASTER_logo.svg" alt="APPLY-MASTER" class="site-logo" />
+    </a>
+  </div>
+  <div class="header-right">
+    <span id="welcomeText" class="welcome-text"></span>
+    <button type="button" class="secondary" onclick="location.href='applymaster_index.html'">募集一覧へ</button>
+    <button type="button" id="logoutBtn" class="secondary">ログアウト</button>
+  </div>
+</header>
+
+<div id="loadingBar">読み込み中...</div>
+
+<div class="container">
+  <div class="error" id="errorBox"></div>
+
+  <!-- 大会概要 -->
+  <section class="card">
+    <div class="card-head">
+      <h2 id="evTitle">読み込み中...</h2>
+      <button type="button" id="openApplyBtn" class="green" disabled>＋ この大会に申し込む</button>
+    </div>
+    <div class="meta-row" id="evMeta"></div>
+    <div class="desc-box" id="evDesc" style="display:none;"></div>
+    <div class="mgr-bar" id="mgrBar" style="display:none;">
+      <button type="button" id="csvBtn" class="green">JOY転記用CSV出力</button>
+      <button type="button" id="editEventBtn" class="secondary">募集内容を編集</button>
+      <button type="button" id="delEventBtn" class="danger">この募集を削除</button>
+    </div>
+  </section>
+
+  <!-- 自動集計 -->
+  <section class="card">
+    <div class="card-head"><h2>集計サマリー</h2></div>
+    <div id="summaryArea" class="summary-grid"></div>
+  </section>
+
+  <!-- 参加者一覧 -->
+  <section class="card">
+    <div class="card-head">
+      <h2>申込者一覧（<span id="entryCount">0</span>名）</h2>
+      <button type="button" id="reloadBtn" class="secondary" style="font-size:12px;">更新</button>
+    </div>
+    <div id="entriesArea" class="table-scroll"><div class="empty">読み込み中...</div></div>
+  </section>
+</div>
+
+<!-- 申し込み入力モーダル -->
+<div class="modal-bg" id="entryModal">
+  <div class="modal">
+    <h2 id="entryModalTitle">大会申し込み</h2>
+    <div class="frow">
+      <div class="fgroup">
+        <label>氏名（必須）</label>
+        <input type="text" id="fName" placeholder="例: 鈴木 湊大" />
+      </div>
+      <div class="fgroup">
+        <label>所属（必須）</label>
+        <input type="text" id="fClub" list="clubList" placeholder="例: 神大OLK" />
+        <datalist id="clubList">
+          <option value="神大OLK"></option>
+          <option value="阪大OLC"></option>
+          <option value="奈良女OLC"></option>
+        </datalist>
+      </div>
+      <button type="button" id="toggleOtherBtn" class="secondary" style="margin-bottom:12px; font-size:12px; white-space:nowrap;">利用者以外の部員を登録</button>
+    </div>
+
+    <div class="frow">
+      <div class="fgroup">
+        <label>出場クラス（必須）</label>
+        <select id="fClass"></select>
+      </div>
+      <div class="fgroup">
+        <label>学連登録年数</label>
+        <input type="text" id="fJoaYears" placeholder="例: 2年目 / OB" />
+      </div>
+    </div>
+
+    <!-- カード選択 -->
+    <div class="sub-box" id="cardBox">
+      <div class="frow">
+        <div class="fgroup" style="margin-bottom:0;">
+          <label id="cardLabel">計時カード</label>
+          <select id="fCardRental">
+            <option value="レンタル">レンタルする</option>
+            <option value="マイカード">レンタルしない（マイカード使用）</option>
+          </select>
+        </div>
+        <div class="fgroup" id="cardNoGroup" style="margin-bottom:0; display:none;">
+          <label>カード番号</label>
+          <input type="text" id="fCardNo" inputmode="numeric" placeholder="番号を入力" />
+        </div>
+      </div>
+    </div>
+
+    <!-- 配車選択 -->
+    <div class="sub-box" id="carpoolBox">
+      <div class="fgroup">
+        <label>配車利用</label>
+        <select id="fCarpool">
+          <option value="利用する">利用する</option>
+          <option value="利用しない">利用しない（自力集合など）</option>
+        </select>
+      </div>
+      <div class="frow" id="pickupGroup">
+        <div class="fgroup" style="margin-bottom:0;">
+          <label>メイン乗車地</label>
+          <select id="fMainPickup">
+            <option value="">（未選択）</option>
+            <option value="六甲">六甲</option>
+            <option value="石橋">石橋</option>
+            <option value="小野原">小野原</option>
+            <option value="南茨木">南茨木</option>
+            <option value="奈良">奈良</option>
+          </select>
+        </div>
+        <div class="fgroup" style="margin-bottom:0;">
+          <label>自宅付近の希望乗車地</label>
+          <input type="text" id="fHomePickup" placeholder="例: 阪神御影駅など" />
+        </div>
+      </div>
+    </div>
+
+    <!-- カスタム質問 -->
+    <div id="customQsArea"></div>
+
+    <div class="frow">
+      <div class="fgroup">
+        <label>アレルギー情報</label>
+        <input type="text" id="fAllergy" placeholder="例: なし" />
+      </div>
+      <div class="fgroup">
+        <label>コメント・連絡事項</label>
+        <input type="text" id="fComment" placeholder="総務への連絡があれば記載" />
+      </div>
+    </div>
+
+    <div class="mact">
+      <button type="button" class="secondary" id="closeEntryBtn">キャンセル</button>
+      <button type="button" id="saveEntryBtn" class="green">申し込みを送信</button>
+    </div>
+  </div>
+</div>
+
+<!-- 募集内容編集モーダル（担当・admin用） -->
+<div class="modal-bg" id="editEvModal">
+  <div class="modal">
+    <h2>募集内容を編集</h2>
+    <div class="fgroup"><label>大会名（必須）</label><input type="text" id="eName" /></div>
+    <div class="frow">
+      <div class="fgroup"><label>開催日</label><input type="text" id="eDate" /></div>
+      <div class="fgroup"><label>部内締切日時（必須）</label><input type="text" id="eDeadline" /></div>
+    </div>
+    <div class="fgroup"><label>JOY URL</label><input type="url" id="eJoyUrl" /></div>
+    <div class="fgroup"><label>詳細・連絡事項</label><textarea id="eDesc"></textarea></div>
+    <div class="frow">
+      <div class="fgroup"><label>募集クラス（1行1クラス）</label><textarea id="eClasses"></textarea></div>
+      <div class="fgroup">
+        <label>計時カード種別</label>
+        <select id="eCardType">
+          <option value="SI">SIカード</option>
+          <option value="Eカード">Eカード</option>
+          <option value="不要">不要</option>
+        </select>
+        <label style="display:flex; align-items:center; gap:6px; margin-top:14px; font-size:13px;">
+          <input type="checkbox" id="eCarpool" style="transform:scale(1.2);" /> 配車利用の希望をとる
+        </label>
+      </div>
+    </div>
+    <div class="sub-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; font-size:12px; font-weight:700;">
+        <span>追加の質問</span>
+        <button type="button" id="addEditCqBtn" class="secondary sm">＋ 質問を追加</button>
+      </div>
+      <div id="editCqList"></div>
+    </div>
+    <div class="mact">
+      <button type="button" class="secondary" id="closeEditEvBtn">キャンセル</button>
+      <button type="button" id="saveEditEvBtn" class="green">変更を保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const GAS_URL = "https://script.google.com/macros/s/AKfycbzRCmZfijDbWq2SDVqwOl82cEILPEAYpodDdP9jPKwUcOyXHB9x5SkcYKG8FFLMAt8mPw/exec";
+  const authKey = sessionStorage.getItem("lc_auth_key") || "";
+  const applyId = new URLSearchParams(location.search).get("apply_id") || "";
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+
+  if (!authKey) {
+    alert("ログインが必要です。トップページへ戻ります。");
+    location.href = "index.html";
+    return;
+  }
+  if (!applyId) {
+    location.href = "applymaster_index.html";
+    return;
+  }
+
+  let myProf = {};
+  let isMgr = false;
+  let evData = null;
+  let entries = [];
+  let editingEntryId = null;
+  let isOtherMode = false;
+
+  async function apiPost(payload) {
+    const res = await fetch(GAS_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ ...payload, key: authKey })
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || "サーバーエラー");
+    return data;
+  }
+
+  function isClosed(deadlineStr) {
+    if (!deadlineStr) return false;
+    const d = new Date(deadlineStr.replace(/-/g, "/"));
+    return !isNaN(d.getTime()) && Date.now() > d.getTime();
+  }
+
+  async function loadPage() {
+    $("errorBox").style.display = "none";
+    $("loadingBar").style.display = "block";
+    try {
+      const res = await apiPost({ action: "getApplyEvent", apply_id: applyId });
+      myProf = res;
+      isMgr = Boolean(res.is_apply_mgr) || res.role === "admin";
+      evData = res.event;
+      entries = res.entries || [];
+
+      const dispName = res.name || authKey;
+      $("pageHeader").classList.toggle("is-admin", res.role === "admin");
+      let tags = "";
+      if (res.role === "admin") tags += `<span class="admin-tag">【管理者権限】</span>`;
+      else if (res.is_apply_mgr) tags += `<span class="mgr-tag">【取りまとめ担当】</span>`;
+      $("welcomeText").innerHTML = `ようこそ ${esc(dispName)}さん${tags}`;
+
+      renderEventHeader();
+      renderSummary();
+      renderEntries();
+    } catch (err) {
+      $("errorBox").textContent = "読み込みエラー: " + err.message;
+      $("errorBox").style.display = "block";
+    } finally {
+      $("loadingBar").style.display = "none";
+    }
+  }
+
+  function renderEventHeader() {
+    const closed = isClosed(evData.deadline);
+    $("evTitle").textContent = evData.event_name;
+    $("evMeta").innerHTML = `
+      ${closed ? `<span class="badge-closed">締切済</span>` : `<span class="badge-open">受付中</span>`}
+      <span>開催日: <b>${esc(evData.event_date || "-")}</b></span>
+      <span>部内締切: <b style="color:${closed ? "#607d8b" : "#c62828"};">${esc(evData.deadline)}</b></span>
+      <span>カード: <b>${esc(evData.card_type)}</b></span>
+      <span>配車: <b>${evData.use_carpool ? "あり" : "なし"}</b></span>
+      ${evData.joy_url ? `<a href="${esc(evData.joy_url)}" target="_blank" rel="noopener" style="color:#1976d2; font-weight:600;">JOY大会ページ ↗</a>` : ""}
+    `;
+    if (evData.description && evData.description.trim()) {
+      $("evDesc").textContent = evData.description;
+      $("evDesc").style.display = "block";
+    } else {
+      $("evDesc").style.display = "none";
+    }
+
+    $("mgrBar").style.display = isMgr ? "flex" : "none";
+    $("openApplyBtn").disabled = closed && !isMgr;
+    $("openApplyBtn").textContent = (closed && isMgr) ? "＋ 代理で申し込む（締切後）" : "＋ この大会に申し込む";
+  }
+
+  function renderSummary() {
+    const clsCount = {};
+    let rentalCnt = 0;
+    const pickupCnt = {};
+    let carpoolCnt = 0;
+
+    entries.forEach(e => {
+      clsCount[e.class_name] = (clsCount[e.class_name] || 0) + 1;
+      if (e.card_rental === "レンタル") rentalCnt++;
+      if (e.use_carpool === "利用する") {
+        carpoolCnt++;
+        const p = e.main_pickup || "未指定";
+        pickupCnt[p] = (pickupCnt[p] || 0) + 1;
+      }
+    });
+
+    const clsStr = Object.entries(clsCount).map(([k, v]) => `${esc(k)}: <b>${v}</b>`).join(" / ") || "なし";
+    const pickStr = Object.entries(pickupCnt).map(([k, v]) => `${esc(k)}: <b>${v}</b>`).join(" / ") || "なし";
+
+    $("summaryArea").innerHTML = `
+      <div class="sum-item">総申込: <b>${entries.length}名</b></div>
+      <div class="sum-item">クラス別: ${clsStr}</div>
+      ${evData.card_type !== "不要" ? `<div class="sum-item">${esc(evData.card_type)}レンタル: <b>${rentalCnt}個</b></div>` : ""}
+      ${evData.use_carpool ? `<div class="sum-item">配車希望: <b>${carpoolCnt}名</b>（${pickStr}）</div>` : ""}
+    `;
+  }
+
+  function renderEntries() {
+    $("entryCount").textContent = String(entries.length);
+    if (!entries.length) {
+      $("entriesArea").innerHTML = `<div class="empty">まだ申し込みはありません。</div>`;
+      return;
+    }
+
+    const closed = isClosed(evData.deadline);
+    const cqs = evData.custom_qs || [];
+
+    $("entriesArea").innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>氏名</th>
+            <th>所属</th>
+            <th>学連年数</th>
+            <th>クラス</th>
+            ${evData.card_type !== "不要" ? `<th>${esc(evData.card_type)}</th>` : ""}
+            ${evData.use_carpool ? `<th>配車</th><th>メイン乗車地</th><th>希望乗車地</th>` : ""}
+            <th>アレルギー</th>
+            ${cqs.map(q => `<th>${esc(q.title)}</th>`).join("")}
+            <th>コメント</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${entries.map(e => {
+            const canEdit = isMgr || (e.is_mine && !closed);
+            const cardDisp = e.card_rental === "レンタル" ? "レンタル" : (e.card_no ? `マイ(${esc(e.card_no)})` : "マイカード");
+            return `
+              <tr class="${e.is_mine ? "mine-row" : ""}">
+                <td><b>${esc(e.name)}</b></td>
+                <td>${esc(e.club)}</td>
+                <td>${esc(e.joa_years || "-")}</td>
+                <td><b>${esc(e.class_name)}</b></td>
+                ${evData.card_type !== "不要" ? `<td>${cardDisp}</td>` : ""}
+                ${evData.use_carpool ? `
+                  <td>${esc(e.use_carpool || "-")}</td>
+                  <td>${e.use_carpool === "利用する" ? esc(e.main_pickup || "-") : "-"}</td>
+                  <td>${e.use_carpool === "利用する" ? esc(e.home_pickup || "-") : "-"}</td>
+                ` : ""}
+                <td>${esc(e.allergy || "-")}</td>
+                ${cqs.map(q => `<td>${esc((e.custom_ans || {})[q.title] || "-")}</td>`).join("")}
+                <td>${esc(e.comment || "")}</td>
+                <td>
+                  ${canEdit ? `
+                    <button type="button" class="secondary sm e-edit" data-id="${esc(e.entry_id)}">修正</button>
+                    <button type="button" class="danger sm e-del" data-id="${esc(e.entry_id)}">取消</button>
+                  ` : `<span style="color:#90a4ae;">-</span>`}
+                </td>
+              </tr>
+            `;
+          }).join("")}
+        </tbody>
+      </table>
+    `;
+
+    $("entriesArea").querySelectorAll(".e-edit").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const target = entries.find(x => x.entry_id === btn.dataset.id);
+        if (target) openEntryModal(target);
+      });
+    });
+    $("entriesArea").querySelectorAll(".e-del").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        if (!confirm("この申し込みを取り消してもよろしいですか？")) return;
+        $("loadingBar").textContent = "取り消し中...";
+        $("loadingBar").style.display = "block";
+        try {
+          await apiPost({ action: "deleteApplyEntry", entry_id: btn.dataset.id });
+          await loadPage();
+        } catch (err) {
+          alert("エラー: " + err.message);
+          $("loadingBar").style.display = "none";
+        }
+      });
+    });
+  }
+
+  // --- 申し込みモーダル制御 ---
+  function updateCardNoVisibility() {
+    $("cardNoGroup").style.display = $("fCardRental").value === "マイカード" ? "block" : "none";
+  }
+  function updatePickupVisibility() {
+    $("pickupGroup").style.display = $("fCarpool").value === "利用する" ? "flex" : "none";
+  }
+  $("fCardRental").addEventListener("change", updateCardNoVisibility);
+  $("fCarpool").addEventListener("change", updatePickupVisibility);
+
+  function fillMyProfileToForm() {
+    $("fName").value = myProf.name || "";
+    $("fClub").value = myProf.club || "";
+    $("fJoaYears").value = myProf.joa_years || "";
+    $("fAllergy").value = myProf.allergy || "";
+    $("fMainPickup").value = myProf.main_pickup || "";
+    $("fHomePickup").value = myProf.home_pickup || "";
+    const myCardNo = evData.card_type === "SI" ? (myProf.si_no || "") : (evData.card_type === "Eカード" ? (myProf.ecard_no || "") : "");
+    $("fCardNo").value = myCardNo;
+    $("fCardRental").value = myCardNo ? "マイカード" : "レンタル";
+    updateCardNoVisibility();
+  }
+
+  function setOtherMode(other) {
+    isOtherMode = other;
+    if (other) {
+      $("fName").value = ""; $("fClub").value = ""; $("fJoaYears").value = "";
+      $("fCardNo").value = ""; $("fCardRental").value = "レンタル";
+      $("fMainPickup").value = ""; $("fHomePickup").value = ""; $("fAllergy").value = "";
+      $("toggleOtherBtn").textContent = "自分の情報を入力";
+      updateCardNoVisibility();
+      $("fName").focus();
+    } else {
+      fillMyProfileToForm();
+      $("toggleOtherBtn").textContent = "利用者以外の部員を登録";
+    }
+  }
+  $("toggleOtherBtn").addEventListener("click", () => setOtherMode(!isOtherMode));
+
+  function openEntryModal(editTarget) {
+    editingEntryId = editTarget ? editTarget.entry_id : null;
+    $("entryModalTitle").textContent = editTarget ? "申し込み内容の修正" : "大会申し込み";
+    $("saveEntryBtn").textContent = editTarget ? "修正を保存" : "申し込みを送信";
+
+    $("fClass").innerHTML = (evData.classes || []).map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+    $("cardBox").style.display = evData.card_type !== "不要" ? "block" : "none";
+    $("cardLabel").textContent = `${evData.card_type} レンタル`;
+    $("carpoolBox").style.display = evData.use_carpool ? "block" : "none";
+
+    // カスタム質問描画
+    const cqs = evData.custom_qs || [];
+    $("customQsArea").innerHTML = cqs.map((q, idx) => {
+      if (q.options && q.options.length > 0) {
+        return `
+          <div class="fgroup">
+            <label>${esc(q.title)}</label>
+            <select class="cq-ans" data-title="${esc(q.title)}">
+              ${q.options.map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join("")}
+            </select>
+          </div>
+        `;
+      } else {
+        return `
+          <div class="fgroup">
+            <label>${esc(q.title)}</label>
+            <input type="text" class="cq-ans" data-title="${esc(q.title)}" placeholder="回答を入力" />
+          </div>
+        `;
+      }
+    }).join("");
+
+    if (editTarget) {
+      $("toggleOtherBtn").style.display = "none";
+      $("fName").value = editTarget.name;
+      $("fClub").value = editTarget.club;
+      $("fJoaYears").value = editTarget.joa_years;
+      $("fClass").value = editTarget.class_name;
+      $("fCardRental").value = editTarget.card_rental || "レンタル";
+      $("fCardNo").value = editTarget.card_no || "";
+      $("fCarpool").value = editTarget.use_carpool || "利用する";
+      $("fMainPickup").value = editTarget.main_pickup || "";
+      $("fHomePickup").value = editTarget.home_pickup || "";
+      $("fAllergy").value = editTarget.allergy || "";
+      $("fComment").value = editTarget.comment || "";
+      $("customQsArea").querySelectorAll(".cq-ans").forEach(el => {
+        const val = (editTarget.custom_ans || {})[el.dataset.title];
+        if (val !== undefined) el.value = val;
+      });
+    } else {
+      $("toggleOtherBtn").style.display = "inline-block";
+      $("fCarpool").value = "利用する";
+      $("fComment").value = "";
+      setOtherMode(false);
+    }
+
+    updateCardNoVisibility();
+    updatePickupVisibility();
+    $("entryModal").classList.add("open");
+  }
+
+  $("openApplyBtn").addEventListener("click", () => openEntryModal(null));
+  $("closeEntryBtn").addEventListener("click", () => $("entryModal").classList.remove("open"));
+
+  $("saveEntryBtn").addEventListener("click", async () => {
+    const name = $("fName").value.trim();
+    const club = $("fClub").value.trim();
+    if (!name) return alert("氏名を入力してください。");
+    if (!club) return alert("所属を入力してください。");
+
+    const custom_ans = {};
+    $("customQsArea").querySelectorAll(".cq-ans").forEach(el => {
+      custom_ans[el.dataset.title] = el.value.trim();
+    });
+
+    $("saveEntryBtn").disabled = true;
+    $("loadingBar").textContent = "申し込みを保存中...";
+    $("loadingBar").style.display = "block";
+    try {
+      await apiPost({
+        action: "submitApplyEntry",
+        entry_id: editingEntryId,
+        apply_id: applyId,
+        name, club,
+        joa_years: $("fJoaYears").value.trim(),
+        class_name: $("fClass").value,
+        card_rental: evData.card_type !== "不要" ? $("fCardRental").value : "",
+        card_no: (evData.card_type !== "不要" && $("fCardRental").value === "マイカード") ? $("fCardNo").value.trim() : "",
+        use_carpool: evData.use_carpool ? $("fCarpool").value : "",
+        main_pickup: (evData.use_carpool && $("fCarpool").value === "利用する") ? $("fMainPickup").value : "",
+        home_pickup: (evData.use_carpool && $("fCarpool").value === "利用する") ? $("fHomePickup").value.trim() : "",
+        allergy: $("fAllergy").value.trim(),
+        custom_ans,
+        comment: $("fComment").value.trim()
+      });
+      $("entryModal").classList.remove("open");
+      await loadPage();
+    } catch (err) {
+      alert("保存エラー: " + err.message);
+      $("loadingBar").style.display = "none";
+    } finally {
+      $("saveEntryBtn").disabled = false;
+    }
+  });
+
+  // --- CSV出力（JOY転記・総務管理用） ---
+  $("csvBtn").addEventListener("click", () => {
+    const cqs = evData.custom_qs || [];
+    const header = ["氏名", "所属", "学連登録年数", "クラス", "カード区分", "カード番号", "配車利用", "メイン乗車地", "自宅付近希望乗車地", "アレルギー", ...cqs.map(q => q.title), "コメント", "更新日時"];
+    const rows = [
+      header,
+      ...entries.map(e => [
+        e.name, e.club, e.joa_years, e.class_name, e.card_rental, e.card_no,
+        e.use_carpool, e.main_pickup, e.home_pickup, e.allergy,
+        ...cqs.map(q => (e.custom_ans || {})[q.title] || ""),
+        e.comment, e.updated_at
+      ])
+    ];
+    const csv = "\uFEFF" + rows.map(r => r.map(c => `"${String(c || "").replace(/"/g, '""')}"`).join(",")).join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${evData.event_name}_申込一覧.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  // --- 募集内容編集・削除（担当・admin用） ---
+  function addEditCqRow(title = "", opts = "") {
+    const div = document.createElement("div");
+    div.className = "cq-item";
+    div.innerHTML = `
+      <input type="text" class="cq-title" placeholder="質問名" value="${esc(title)}" />
+      <input type="text" class="cq-opts" placeholder="選択肢 (カンマ区切り)" value="${esc(opts)}" />
+      <button type="button" class="danger sm cq-del">×</button>
+    `;
+    div.querySelector(".cq-del").addEventListener("click", () => div.remove());
+    $("editCqList").appendChild(div);
+  }
+  $("addEditCqBtn").addEventListener("click", () => addEditCqRow());
+
+  $("editEventBtn").addEventListener("click", () => {
+    $("eName").value = evData.event_name;
+    $("eDate").value = evData.event_date;
+    $("eDeadline").value = evData.deadline;
+    $("eJoyUrl").value = evData.joy_url;
+    $("eDesc").value = evData.description;
+    $("eClasses").value = (evData.classes || []).join("\n");
+    $("eCardType").value = evData.card_type || "SI";
+    $("eCarpool").checked = Boolean(evData.use_carpool);
+    $("editCqList").innerHTML = "";
+    (evData.custom_qs || []).forEach(q => addEditCqRow(q.title, (q.options || []).join(", ")));
+    $("editEvModal").classList.add("open");
+  });
+  $("closeEditEvBtn").addEventListener("click", () => $("editEvModal").classList.remove("open"));
+
+  $("saveEditEvBtn").addEventListener("click", async () => {
+    const event_name = $("eName").value.trim();
+    const deadline = $("eDeadline").value.trim();
+    const classes = $("eClasses").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    if (!event_name || !deadline || !classes.length) return alert("大会名・締切・クラスは必須です。");
+
+    const custom_qs = [];
+    $("editCqList").querySelectorAll(".cq-item").forEach(row => {
+      const title = row.querySelector(".cq-title").value.trim();
+      const opts = row.querySelector(".cq-opts").value.split(/[,、]/).map(s => s.trim()).filter(Boolean);
+      if (title) custom_qs.push({ title, options: opts });
+    });
+
+    $("saveEditEvBtn").disabled = true;
+    $("loadingBar").textContent = "募集内容を更新中...";
+    $("loadingBar").style.display = "block";
+    try {
+      await apiPost({
+        action: "updateApplyEvent",
+        apply_id: applyId,
+        event_name,
+        event_date: $("eDate").value.trim(),
+        deadline,
+        joy_url: $("eJoyUrl").value.trim(),
+        description: $("eDesc").value,
+        classes,
+        card_type: $("eCardType").value,
+        use_carpool: $("eCarpool").checked,
+        custom_qs
+      });
+      $("editEvModal").classList.remove("open");
+      await loadPage();
+    } catch (err) {
+      alert("更新エラー: " + err.message);
+      $("loadingBar").style.display = "none";
+    } finally {
+      $("saveEditEvBtn").disabled = false;
+    }
+  });
+
+  $("delEventBtn").addEventListener("click", async () => {
+    if (!confirm("この大会募集とすべての申し込みデータを完全に削除しますか？")) return;
+    $("loadingBar").textContent = "削除中...";
+    $("loadingBar").style.display = "block";
+    try {
+      await apiPost({ action: "deleteApplyEvent", apply_id: applyId });
+      location.href = "applymaster_index.html";
+    } catch (err) {
+      alert("削除エラー: " + err.message);
+      $("loadingBar").style.display = "none";
+    }
+  });
+
+  $("reloadBtn").addEventListener("click", loadPage);
+  $("logoutBtn").addEventListener("click", () => {
+    sessionStorage.removeItem("lc_auth_key");
+    location.href = "index.html";
+  });
+
+  loadPage();
+})();
+</script>
+</body>
+</html>
