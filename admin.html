@@ -3,70 +3,83 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>管理者メニュー - LAP-M@STER WEB</title>
+  <title>管理者メニュー - SYSTEM-171</title>
   <style>
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; border-radius: 0 !important; }
     body { margin: 0; font-family: "Meiryo", sans-serif; background: #f5f7fa; color: #212121; font-size: 13px; }
+
+    /* PC版ヘッダー */
     header {
-      background: #263238;
-      color: #fff;
-      height: 80px;           /* 高さを80pxで固定（現状の約1.5倍） */
-      padding: 0 24px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: nowrap;      /* 折り返しによる高さ変動を防止 */
-      gap: 16px;
-      overflow-x: auto;       /* 画面が極端に狭い場合のみ横スクロール */
-      transition: background 0.2s;
+      background: #1b4332; color: #fff; height: 80px; padding: 0 24px;
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: nowrap; gap: 16px;
     }
-    header.is-admin { background: #1b4332; } /* admin.html は最初から #1b4332 */
     .header-left { display: flex; align-items: center; gap: 16px; flex-shrink: 0; }
     .header-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
     .site-logo { height: 40px; width: auto; display: block; }
-    .logo-sep { width: 1px; height: 34px; background: #546e7a; flex-shrink: 0; }
-
-    .badge-admin { background: #d32f2f; color: #fff; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; }
+    .badge-admin { background: #d32f2f; color: #fff; padding: 3px 8px; font-size: 11px; font-weight: bold; }
     .welcome-text { font-size: 12px; color: #eceff1; margin-right: 4px; }
     .admin-tag { color: #ff5252; font-weight: 700; margin-left: 2px; }
-    button { cursor: pointer; background: #1976d2; color: #fff; border: none; border-radius: 4px; padding: 6px 12px; font-size: 13px; font-weight: 500; }
+
+    button { cursor: pointer; background: #1976d2; color: #fff; border: none; padding: 6px 12px; font-size: 13px; font-weight: 500; }
     button:hover { opacity: 0.9; }
     button.secondary { background: #546e7a; }
     button.approve { background: #2e7d32; }
     button.danger { background: #c62828; }
-    button.sm { padding: 3px 8px; font-size: 12px; }
-    input, select { font-size: 13px; padding: 6px 8px; border: 1px solid #b0bec5; border-radius: 4px; background: #fff; }
+    button.sm { padding: 4px 8px; font-size: 12px; }
+    input, select { font-size: 13px; padding: 6px 8px; border: 1px solid #b0bec5; background: #fff; }
 
     #loadingBar { display: none; background: #e3f2fd; color: #0d47a1; padding: 6px 20px; font-size: 12px; border-bottom: 1px solid #90caf9; }
     .container { max-width: 1120px; margin: 18px auto; padding: 0 16px; }
-    .error { display: none; background: #ffebee; color: #b71c1c; border: 1px solid #ef9a9a; padding: 8px 12px; border-radius: 4px; margin-bottom: 12px; }
+    .error { display: none; background: #ffebee; color: #b71c1c; border: 1px solid #ef9a9a; padding: 8px 12px; margin-bottom: 12px; }
 
-    .tabs { display: flex; gap: 6px; margin-bottom: 14px; border-bottom: 2px solid #cfd8dc; }
-    .tab-btn { background: #eceff1; color: #455a64; border-radius: 6px 6px 0 0; padding: 8px 16px; }
+    .tabs { display: flex; gap: 4px; margin-bottom: 14px; border-bottom: 2px solid #cfd8dc; flex-wrap: wrap; }
+    .tab-btn { background: #eceff1; color: #455a64; padding: 8px 14px; }
     .tab-btn.active { background: #1b4332; color: #fff; }
-    .count-badge { display: inline-block; background: #d32f2f; color: #fff; border-radius: 10px; padding: 1px 6px; font-size: 11px; margin-left: 4px; }
+    .count-badge { display: inline-block; background: #d32f2f; color: #fff; padding: 1px 6px; font-size: 11px; margin-left: 4px; }
 
-    .panel { display: none; background: #fff; border: 1px solid #cfd8dc; border-radius: 6px; padding: 16px 20px; }
+    .panel { display: none; background: #fff; border: 1px solid #cfd8dc; padding: 16px 20px; }
     .panel.active { display: block; }
     .panel h2 { margin: 0 0 12px; font-size: 15px; color: #263238; }
 
-    .pending-box { background: #fffde7; border: 1px solid #ffe082; border-radius: 6px; padding: 14px 16px; margin-bottom: 20px; }
+    .pending-box { background: #fffde7; border: 1px solid #ffe082; padding: 14px 16px; margin-bottom: 20px; }
     .pending-box h3 { margin: 0 0 10px; font-size: 14px; color: #e65100; }
     .pending-empty { font-size: 12px; color: #78909c; }
 
-    .add-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: #f8fafc; border: 1px solid #e0e0e0; padding: 10px 12px; border-radius: 6px; margin-bottom: 14px; }
-    table { width: 100%; border-collapse: collapse; }
+    .add-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: #f8fafc; border: 1px solid #e0e0e0; padding: 10px 12px; margin-bottom: 14px; }
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 640px; }
     th, td { border-bottom: 1px solid #eceff1; padding: 7px 6px; text-align: left; }
     th { background: #f5f7fa; color: #455a64; font-weight: 600; white-space: nowrap; }
     td input, td select { width: 100%; padding: 4px 6px; font-size: 12px; }
     .act-col { white-space: nowrap; width: 120px; }
+
+    /* スマホ版（幅768px以下） */
+    @media (max-width: 768px) {
+      header {
+        height: auto;
+        padding: 12px 12px 10px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+      }
+      .header-left { justify-content: center; width: 100%; gap: 10px; }
+      .site-logo { height: 32px; }
+      .welcome-text { display: none; }
+      .header-right { width: 100%; display: flex; gap: 6px; }
+      .header-right button { flex: 1; padding: 8px 6px; font-size: 12px; }
+      .container { margin: 12px auto; padding: 0 10px; }
+      .panel { padding: 12px 10px; }
+      .tab-btn { flex: 1; font-size: 12px; padding: 7px 6px; text-align: center; }
+      .add-form input, .add-form select, .add-form button { width: 100% !important; min-width: 0 !important; font-size: 15px; }
+    }
   </style>
 </head>
 <body>
 
 <header>
   <div class="header-left">
-    <a href="index.html"><img src="system-171_logo.svg" alt="LAP-M@STER WEB" class="site-logo" /></a>
+    <a href="index.html"><img src="system-171_logo.svg" alt="SYSTEM-171" class="site-logo" /></a>
     <span class="badge-admin">管理者メニュー</span>
   </div>
   <div class="header-right">
@@ -82,16 +95,16 @@
   <div class="error" id="errorBox"></div>
 
   <div class="tabs">
-    <button type="button" class="tab-btn active" data-tab="users">1. ユーザーID管理<span id="pendingBadge" class="count-badge" style="display:none;">0</span></button>
-    <button type="button" class="tab-btn" data-tab="events">2. 登録済み大会の管理</button>
-    <button type="button" class="tab-btn" data-tab="upcoming">3. 今後の掲載予定大会</button>
+    <button type="button" class="tab-btn active" data-tab="users">1. ユーザー管理<span id="pendingBadge" class="count-badge" style="display:none;">0</span></button>
+    <button type="button" class="tab-btn" data-tab="events">2. 登録済み大会</button>
+    <button type="button" class="tab-btn" data-tab="upcoming">3. 掲載予定大会</button>
   </div>
 
   <!-- 1. ユーザーID管理 -->
   <section id="panel-users" class="panel active">
     <div class="pending-box">
       <h3>承認待ちの利用者</h3>
-      <div id="pendingTableArea"><div class="pending-empty">読み込み中...</div></div>
+      <div id="pendingTableArea" class="table-scroll"><div class="pending-empty">読み込み中...</div></div>
     </div>
 
     <h2>登録済みユーザーID（アクセスキー）・氏名・所属の管理</h2>
@@ -106,14 +119,14 @@
       </select>
       <button type="button" id="addUserBtn">＋ 追加</button>
     </div>
-    <div id="usersTableArea"></div>
+    <div id="usersTableArea" class="table-scroll"></div>
   </section>
 
   <!-- 2. 登録済み大会の管理 -->
   <section id="panel-events" class="panel">
     <h2>登録済み大会データの編集・削除</h2>
     <p style="font-size:12px; color:#546e7a; margin:0 0 12px;">※大会を削除すると、Google Drive上の.lxmファイルはゴミ箱へ移動し、紐づく手動ラップも削除されます。</p>
-    <div id="eventsTableArea"></div>
+    <div id="eventsTableArea" class="table-scroll"></div>
   </section>
 
   <!-- 3. 今後の掲載予定大会 -->
@@ -127,7 +140,7 @@
       <input type="text" id="newUpMemo" placeholder="備考" style="flex:1; min-width:140px;" />
       <button type="button" id="addUpcomingBtn">＋ 追加</button>
     </div>
-    <div id="upcomingTableArea"></div>
+    <div id="upcomingTableArea" class="table-scroll"></div>
   </section>
 </div>
 
