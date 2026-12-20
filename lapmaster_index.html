@@ -129,7 +129,7 @@
     <span id="welcomeText" class="welcome-text"></span>
     <button type="button" id="profileBtn" class="secondary">プロフィール編集</button>
     <button type="button" class="secondary" onclick="location.href='index.html'">SYSTEM-171</button>
-    <button type="button" class="upload-btn" onclick="location.href='upload.html'">＋ 大会データ登録</button>
+    <button type="button" class="upload-btn" onclick="location.href='lapmaster_upload.html'">＋ 大会データ登録</button>
     <button type="button" id="adminBtn" style="display:none; background:#d32f2f;" onclick="location.href='admin.html'">管理者メニュー</button>
     <button type="button" id="logoutBtn" class="secondary">ログアウト</button>
   </div>
@@ -280,7 +280,7 @@
           ${events.map(ev => `
             <tr>
               <td>${esc(ev.date)}</td>
-              <td><a class="event-link" href="viewer.html?event_id=${encodeURIComponent(ev.event_id)}">${esc(ev.event_name)}</a></td>
+              <td><a class="event-link" href="lapmaster_viewer.html?event_id=${encodeURIComponent(ev.event_id)}">${esc(ev.event_name)}</a></td>
               <td>${esc(ev.terrain)}</td>
               <td style="color:#607d8b;font-size:12px;">${esc(ev.uploaded_at)}</td>
             </tr>
