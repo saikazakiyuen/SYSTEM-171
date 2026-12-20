@@ -25,17 +25,21 @@
     button { cursor: pointer; background: #1976d2; color: #fff; border: none; padding: 7px 14px; font-size: 13px; font-weight: 500; }
     button:hover { opacity: 0.9; }
     button.secondary { background: #546e7a; }
-    button.save-btn { background: #2e7d32; width: 100%; padding: 10px; font-size: 14px; }
+    button.save-btn { background: #2e7d32; width: 100%; padding: 10px; font-size: 14px; margin-top: 6px; }
+    button:disabled { background: #b0bec5; cursor: not-allowed; }
 
     #loadingBar { display: none; background: #e3f2fd; color: #0d47a1; padding: 6px 20px; font-size: 12px; border-bottom: 1px solid #90caf9; }
 
-    .container { max-width: 540px; margin: 28px auto; padding: 0 16px; }
+    .container { max-width: 600px; margin: 24px auto; padding: 0 16px; }
     .card { background: #fff; border: 1px solid #cfd8dc; padding: 20px 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
     .card h2 { margin: 0 0 16px; font-size: 16px; color: #263238; border-bottom: 2px solid #eceff1; padding-bottom: 8px; }
-    .form-group { margin-bottom: 14px; }
+    .sub-sec { margin: 18px 0 10px; font-size: 13px; font-weight: 700; color: #37474f; border-left: 3px solid #1976d2; padding-left: 8px; }
+    .form-row { display: flex; gap: 12px; flex-wrap: wrap; }
+    .form-group { margin-bottom: 14px; flex: 1; min-width: 200px; }
     .form-group label { display: block; font-size: 12px; font-weight: 600; color: #455a64; margin-bottom: 4px; }
-    .form-group input { width: 100%; padding: 8px 10px; border: 1px solid #b0bec5; font-size: 16px; background: #fff; }
+    .form-group input, .form-group select { width: 100%; padding: 8px 10px; border: 1px solid #b0bec5; font-size: 15px; background: #fff; }
     .form-group input[readonly] { background: #eceff1; color: #546e7a; }
+    .hint { font-size: 11px; color: #607d8b; margin-top: 3px; }
     .msg { margin-top: 12px; font-size: 13px; min-height: 18px; }
 
     /* スマホ版ヘッダー（幅768px以下） */
@@ -54,7 +58,9 @@
       .welcome-text { display: none; }
       .header-right { width: 100%; display: flex; gap: 8px; }
       .header-right button { flex: 1; padding: 8px 6px; font-size: 12px; }
-      .container { margin: 18px auto; }
+      .container { margin: 14px auto; padding: 0 10px; }
+      .card { padding: 16px 14px; }
+      .form-group input, .form-group select { font-size: 16px; }
     }
   </style>
 </head>
@@ -80,18 +86,65 @@
 <main class="container">
   <section class="card">
     <h2>自分のプロフィール編集</h2>
+
     <div class="form-group">
       <label>アクセスキー（変更不可）</label>
       <input type="text" id="pKey" readonly />
     </div>
-    <div class="form-group">
-      <label>氏名</label>
-      <input type="text" id="pName" placeholder="例: 鈴木 湊大" />
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>氏名</label>
+        <input type="text" id="pName" placeholder="例: 鈴木 湊大" />
+      </div>
+      <div class="form-group">
+        <label>所属</label>
+        <input type="text" id="pClub" placeholder="例: 神大OLK" />
+      </div>
     </div>
-    <div class="form-group">
-      <label>所属</label>
-      <input type="text" id="pClub" placeholder="例: 神大OLK" />
+
+    <div class="sub-sec">APPLY-MASTER 自動連携情報（すべて任意）</div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>学連登録年数</label>
+        <input type="text" id="pJoaYears" placeholder="例: 2年目 / 1 / OB" />
+      </div>
+      <div class="form-group">
+        <label>アレルギー情報</label>
+        <input type="text" id="pAllergy" placeholder="例: なし / そば・えび" />
+      </div>
     </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>マイSIカード番号</label>
+        <input type="text" id="pSiNo" inputmode="numeric" placeholder="例: 8123456" />
+      </div>
+      <div class="form-group">
+        <label>マイEカード番号</label>
+        <input type="text" id="pEcardNo" inputmode="numeric" placeholder="例: 234567" />
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>配車のメイン乗車地</label>
+        <select id="pMainPickup">
+          <option value="">（未選択）</option>
+          <option value="六甲">六甲</option>
+          <option value="石橋">石橋</option>
+          <option value="小野原">小野原</option>
+          <option value="南茨木">南茨木</option>
+          <option value="奈良">奈良</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>自宅付近の希望乗車地</label>
+        <input type="text" id="pHomePickup" placeholder="例: 阪神御影駅、〇〇コンビニ前" />
+      </div>
+    </div>
+
     <button type="button" id="saveBtn" class="save-btn">変更を保存</button>
     <div id="msgBox" class="msg"></div>
   </section>
@@ -99,85 +152,4 @@
 
 <script>
 (function () {
-  const GAS_URL = "https://script.google.com/macros/s/AKfycbzRCmZfijDbWq2SDVqwOl82cEILPEAYpodDdP9jPKwUcOyXHB9x5SkcYKG8FFLMAt8mPw/exec";
-  const authKey = sessionStorage.getItem("lc_auth_key") || "";
-  const $ = (id) => document.getElementById(id);
-  const esc = (s) => String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
-
-  if (!authKey) {
-    alert("ログインが必要です。トップページへ戻ります。");
-    location.href = "index.html";
-    return;
-  }
-
-  let myRole = "user";
-
-  function renderHeader(name) {
-    const dispName = name || authKey;
-    const isAdmin = myRole === "admin";
-    $("pageHeader").classList.toggle("is-admin", isAdmin);
-    $("adminBtn").style.display = isAdmin ? "inline-block" : "none";
-    $("welcomeText").innerHTML = `ようこそ ${esc(dispName)}さん` + (isAdmin ? `<span class="admin-tag">【管理者権限】</span>` : "");
-  }
-
-  async function apiPost(payload) {
-    const res = await fetch(GAS_URL, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ ...payload, key: authKey })
-    });
-    const data = await res.json();
-    if (!data.ok) throw new Error(data.error || "サーバーエラー");
-    return data;
-  }
-
-  async function init() {
-    $("loadingBar").style.display = "block";
-    try {
-      const v = await apiPost({ action: "verify" });
-      myRole = v.role || "user";
-      $("pKey").value = authKey;
-      $("pName").value = v.name || "";
-      $("pClub").value = v.club || "";
-      renderHeader(v.name || "");
-    } catch (err) {
-      alert("認証エラー: " + err.message);
-      location.href = "index.html";
-    } finally {
-      $("loadingBar").style.display = "none";
-    }
-  }
-
-  $("saveBtn").addEventListener("click", async () => {
-    $("msgBox").textContent = "";
-    $("saveBtn").disabled = true;
-    $("loadingBar").textContent = "保存中...";
-    $("loadingBar").style.display = "block";
-    try {
-      const res = await apiPost({
-        action: "updateMyProfile",
-        name: $("pName").value.trim(),
-        club: $("pClub").value.trim()
-      });
-      renderHeader(res.name);
-      $("msgBox").style.color = "#2e7d32";
-      $("msgBox").textContent = "プロフィールを保存しました。";
-    } catch (err) {
-      $("msgBox").style.color = "#c62828";
-      $("msgBox").textContent = "保存エラー: " + err.message;
-    } finally {
-      $("saveBtn").disabled = false;
-      $("loadingBar").style.display = "none";
-    }
-  });
-
-  $("logoutBtn").addEventListener("click", () => {
-    sessionStorage.removeItem("lc_auth_key");
-    location.href = "index.html";
-  });
-
-  init();
-})();
-</script>
-</body>
-</html>
+  const GAS_URL = "
