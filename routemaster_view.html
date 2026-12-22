@@ -239,9 +239,9 @@
     </div>
     <div class="frow">
       <div class="fgroup">
-        <label>クラス（任意・LAP-M@STER連動時は候補から選択可）</label>
-        <input type="text" id="gClass" list="lapClassList" placeholder="例: M21A / L" />
-        <datalist id="lapClassList"></datalist>
+        <label id="gClassLabel">クラス</label>
+        <select id="gClassSel" style="display:none;"></select>
+        <input type="text" id="gClassInput" placeholder="例: M21A / L" />
       </div>
       <div class="fgroup" style="max-width:90px;">
         <label>軌跡の色</label>
@@ -349,53 +349,70 @@
     return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
   };
 
-  function parseTimeStr(str) {
-    const s = String(str || "").trim();
-    if (!s || s === "X" || s === "-") return null;
-    if (/^\d+$/.test(s)) return Number(s);
-    const parts = s.split(":").map(Number);
-    if (parts.some(isNaN)) return null;
-    if (parts.length === 2) return parts[0] * 60 + parts[1];
-    if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
-    return null;
+  function parseSec(str) {
+    if (str == null) return null;
+    const s = String(str).trim();
+    if (!s || s.toUpperCase() === "X" || s === "-" || s === "MP" || s === "参考" || isNaN(Number(s.replace(/:/g, "")))) return null;
+    const p = s.split(":").map(Number);
+    if (p.some(isNaN)) return null;
+    if (p.length === 3) return p[0] * 3600 + p[1] * 60 + p[2];
+    if (p.length === 2) return p[0] * 60 + p[1];
+    return p[0];
   }
 
-  // LAP-M@STER の .lxm + 手動ラップからクラス・累積タイムを構築
+  // LAP-M@STER の .lxm（属性形式）＋ 手動ラップからクラス・累積タイムを構築
   function parseLapData(lapData) {
     if (!lapData || !lapData.xml_text) return [];
-    const doc = new DOMParser().parseFromString(lapData.xml_text, "application/xml");
-    const clsMap = new Map();
+    let cleaned = lapData.xml_text.replace(/^\uFEFF/, "").trim();
+    let doc = new DOMParser().parseFromString(cleaned, "application/xml");
+    if (doc.querySelector("parsererror")) {
+      cleaned = cleaned.replace(/&(?!amp;|lt;|gt;|quot;|apos;|#)/g, "&amp;");
+      doc = new DOMParser().parseFromString(cleaned, "application/xml");
+    }
+    if (doc.querySelector("parsererror")) return [];
 
-    doc.querySelectorAll("class").forEach(cEl => {
-      const name = (cEl.querySelector("name")?.textContent || "").trim();
-      const legCount = Number(cEl.querySelector("legcount")?.textContent || 0);
+    const clsMap = new Map();
+    doc.querySelectorAll("classes > class").forEach(cEl => {
+      const name = (cEl.getAttribute("name") || "").trim();
+      const controls = Number(cEl.getAttribute("controls") || 0);
+      let maxLeg = controls > 0 ? controls + 1 : 0;
       if (!name) return;
+
       const runners = [];
       cEl.querySelectorAll("runner").forEach(rEl => {
-        const rName = (rEl.querySelector("name")?.textContent || "").trim();
-        const laps = Array.from(rEl.querySelectorAll("lap")).map(l => parseTimeStr(l.textContent));
+        const rName = (rEl.getAttribute("name") || "").trim();
+        const lEls = Array.from(rEl.querySelectorAll("leg"));
+        if (lEls.length > maxLeg) maxLeg = lEls.length;
+        const laps = [];
+        lEls.forEach(l => {
+          const i = Number(l.getAttribute("index")) - 1;
+          if (i >= 0) laps[i] = parseSec(l.getAttribute("laptime"));
+        });
         const cumSecs = [0];
         let acc = 0, broken = false;
-        for (let i = 0; i < laps.length; i++) {
-          if (laps[i] == null) { broken = true; cumSecs.push(null); }
+        for (let i = 0; i < maxLeg; i++) {
+          const v = laps[i];
+          if (v == null || v <= 0) { broken = true; cumSecs.push(null); }
           else if (broken) { cumSecs.push(null); }
-          else { acc += laps[i]; cumSecs.push(acc); }
+          else { acc += v; cumSecs.push(acc); }
         }
         runners.push({ name: rName, cumSecs });
       });
-      clsMap.set(name, { name, legCount, runners });
+      clsMap.set(name, { name, legCount: maxLeg, runners });
     });
 
     (lapData.manual_laps || []).forEach(ml => {
       const cls = clsMap.get(ml.class_name);
       if (!cls) return;
-      const laps = (ml.laps || []).map(v => v == null ? null : Number(v));
+      const laps = (ml.laps || []).map(v => (v == null ? null : Number(v)));
+      if (laps.length > cls.legCount) cls.legCount = laps.length;
       const cumSecs = [0];
       let acc = 0, broken = false;
-      for (let i = 0; i < laps.length; i++) {
-        if (laps[i] == null || isNaN(laps[i])) { broken = true; cumSecs.push(null); }
+      for (let i = 0; i < cls.legCount; i++) {
+        const v = laps[i];
+        if (v == null || isNaN(v) || v <= 0) { broken = true; cumSecs.push(null); }
         else if (broken) { cumSecs.push(null); }
-        else { acc += laps[i]; cumSecs.push(acc); }
+        else { acc += v; cumSecs.push(acc); }
       }
       cls.runners.push({ name: ml.name, cumSecs });
     });
@@ -604,9 +621,8 @@
     if (matchedCls && matchedCls.legCount > 0) {
       let opts = `<option value="-1">全コース（スタート〜）</option>`;
       for (let i = 0; i < matchedCls.legCount; i++) {
-        const from = i === 0 ? "S" : String(i);
-        const to = i === matchedCls.legCount - 1 ? "F" : String(i + 1);
-        opts += `<option value="${i}">レッグ ${i + 1} (${from} → ${to}) マススタート</option>`;
+        const lbl = i === 0 ? "△→1" : (i === matchedCls.legCount - 1 ? `${i}→◎` : `${i}→${i + 1}`);
+        opts += `<option value="${i}">レッグ ${lbl}（マススタート）</option>`;
       }
       $("legSel").innerHTML = opts;
       $("legSyncRow").style.display = "flex";
@@ -661,14 +677,26 @@
       $("mapMgrBar").style.display = canEditMap ? "flex" : "none";
       $("delMapBtn").style.display = isAdmin ? "inline-block" : "none";
 
-      // クラス候補リスト構築
+      // クラス絞り込みプルダウン構築
       const clsSet = new Set(lapClasses.map(c => c.name));
       (res.tracks || []).forEach(t => { if (t.class_name) clsSet.add(t.class_name); });
       const prevFilter = $("classFilterSel").value;
       $("classFilterSel").innerHTML = `<option value="">全クラス表示</option>` +
         Array.from(clsSet).map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
       if (clsSet.has(prevFilter)) $("classFilterSel").value = prevFilter;
-      $("lapClassList").innerHTML = Array.from(clsSet).map(c => `<option value="${esc(c)}"></option>`).join("");
+
+      // GPX登録モーダルのクラス選択UI（LAP連動時はプルダウンに統一）
+      if (lapClasses.length > 0) {
+        $("gClassLabel").textContent = "クラス（LAP-M@STER連動）";
+        $("gClassSel").innerHTML = `<option value="">（クラスを選択）</option>` +
+          lapClasses.map(c => `<option value="${esc(c.name)}">${esc(c.name)}</option>`).join("");
+        $("gClassSel").style.display = "block";
+        $("gClassInput").style.display = "none";
+      } else {
+        $("gClassLabel").textContent = "クラス（任意）";
+        $("gClassSel").style.display = "none";
+        $("gClassInput").style.display = "block";
+      }
 
       // トラック変換 ＋ LAP-M@STER の通過タイム紐づけ
       tracks = (res.tracks || []).map((t, idx) => {
@@ -825,7 +853,9 @@
 
   $("openGpxBtn").addEventListener("click", () => {
     parsedPoints = []; $("gFile").value = "";
-    $("gClass").value = $("classFilterSel").value || "";
+    const curCls = $("classFilterSel").value || "";
+    if (lapClasses.length > 0) $("gClassSel").value = curCls;
+    else $("gClassInput").value = curCls;
     $("gColor").value = PALETTE[tracks.length % PALETTE.length];
     $("trimBox").style.display = "none"; $("saveGpxBtn").disabled = true;
     setOtherMode(false);
@@ -841,12 +871,14 @@
     const trimmed = parsedPoints.filter(p => p[2] >= s && p[2] <= e).map(p => [p[0], p[1], p[2] - s]);
     if (trimmed.length < 2) return alert("切り出し範囲が短すぎます。");
 
+    const className = lapClasses.length > 0 ? $("gClassSel").value : $("gClassInput").value.trim();
+
     $("saveGpxBtn").disabled = true;
     $("loadingBar").textContent = "ルートを保存中..."; $("loadingBar").style.display = "block";
     try {
       await apiPost({
         action: "saveRouteTrack", route_id: routeId, name,
-        club: $("gClub").value.trim(), class_name: $("gClass").value.trim(),
+        club: $("gClub").value.trim(), class_name: className,
         color: $("gColor").value, points: trimmed
       });
       $("gpxModal").classList.remove("open");
