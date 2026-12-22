@@ -41,7 +41,7 @@
     .error { display: none; background: #ffebee; color: #b71c1c; border: 1px solid #ef9a9a; padding: 8px 12px; margin: 10px 16px 0; }
 
     /* メインレイアウト */
-    .workspace { display: grid; grid-template-columns: 1fr 290px; height: calc(100vh - 80px); }
+    .workspace { display: grid; grid-template-columns: 1fr 300px; height: calc(100vh - 80px); }
     .viewer-col { display: flex; flex-direction: column; min-width: 0; background: #263238; position: relative; }
 
     /* 地図キャンバス領域 */
@@ -54,16 +54,19 @@
     /* 再生コントロールバー */
     .player-bar {
       background: #fff; border-top: 1px solid #cfd8dc; padding: 8px 14px;
-      display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
     }
     .time-disp { font-family: monospace; font-size: 14px; font-weight: 700; min-width: 110px; color: #263238; }
-    #seekBar { flex: 1; min-width: 140px; cursor: pointer; }
+    #seekBar { flex: 1; min-width: 120px; cursor: pointer; }
     .player-bar select { padding: 4px 6px; border: 1px solid #b0bec5; font-size: 12px; background: #fff; }
 
     /* 右サイドバー（選手リスト） */
     .side-col { background: #fff; border-left: 1px solid #cfd8dc; display: flex; flex-direction: column; overflow: hidden; }
     .side-head { padding: 10px 12px; background: #eceff1; border-bottom: 1px solid #cfd8dc; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
     .side-head h2 { margin: 0; font-size: 14px; color: #263238; }
+    .side-sync { padding: 8px 12px; background: #f8fafc; border-bottom: 1px solid #cfd8dc; display: flex; flex-direction: column; gap: 6px; }
+    .side-sync-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .side-sync select { flex: 1; padding: 4px 6px; border: 1px solid #b0bec5; font-size: 12px; background: #fff; }
     .side-actions { padding: 8px 12px; border-bottom: 1px solid #eceff1; display: flex; gap: 6px; flex-wrap: wrap; }
     .track-list { flex: 1; overflow-y: auto; padding: 6px 10px; }
     .track-item { display: flex; align-items: center; gap: 8px; padding: 7px 6px; border-bottom: 1px solid #eceff1; }
@@ -71,6 +74,7 @@
     .track-info { flex: 1; min-width: 0; }
     .track-name { font-weight: 700; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .track-sub { font-size: 11px; color: #607d8b; }
+    .lap-badge { display: inline-block; background: #e8f5e9; color: #2e7d32; font-size: 10px; padding: 1px 4px; margin-left: 4px; font-weight: 700; }
     .empty { color: #78909c; text-align: center; padding: 24px 10px; font-size: 12px; }
 
     /* モーダル */
@@ -81,7 +85,7 @@
     .frow { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
     .fgroup { margin-bottom: 12px; flex: 1; min-width: 140px; }
     .fgroup label { display: block; font-size: 12px; font-weight: 600; color: #455a64; margin-bottom: 4px; }
-    .fgroup input[type="text"], .fgroup input[type="file"], .fgroup input[type="color"] {
+    .fgroup input[type="text"], .fgroup input[type="file"], .fgroup input[type="color"], .fgroup select {
       width: 100%; padding: 7px 10px; border: 1px solid #b0bec5; font-size: 14px; background: #fff;
     }
     .fgroup input[type="color"] { height: 36px; padding: 2px; cursor: pointer; }
@@ -117,7 +121,7 @@
       .side-col { border-left: none; border-top: 1px solid #cfd8dc; }
       .track-list { max-height: 320px; }
       .modal { padding: 14px 12px; }
-      .fgroup input[type="text"] { font-size: 16px; }
+      .fgroup input[type="text"], .fgroup select { font-size: 16px; }
     }
   </style>
 </head>
@@ -142,6 +146,7 @@
   </div>
   <div class="header-right">
     <span id="welcomeText" class="welcome-text"></span>
+    <button type="button" id="goLapBtn" class="green" style="display:none;">ラップ解析を見る</button>
     <button type="button" class="secondary" onclick="location.href='routemaster_index.html'">マップ一覧へ</button>
     <button type="button" id="logoutBtn" class="secondary">ログアウト</button>
   </div>
@@ -182,16 +187,35 @@
     </div>
   </div>
 
-  <!-- 右：選手リスト＆操作 -->
+  <!-- 右：選手リスト＆LAP連携 -->
   <aside class="side-col">
     <div class="side-head">
       <h2>ルート一覧（<span id="trackCount">0</span>）</h2>
       <button type="button" id="openGpxBtn" class="green sm">＋ GPX登録</button>
     </div>
+
+    <!-- LAP-M@STER 連携・絞り込みエリア -->
+    <div class="side-sync">
+      <div class="side-sync-row">
+        <select id="classFilterSel" title="クラス絞り込み">
+          <option value="">全クラス表示</option>
+        </select>
+      </div>
+      <div class="side-sync-row" id="legSyncRow" style="display:none;">
+        <select id="legSel" title="レッグ別マススタート">
+          <option value="-1">全コース（スタート〜）</option>
+        </select>
+      </div>
+      <div class="side-sync-row" id="quickLinkRow" style="display:none;">
+        <button type="button" id="openLinkBtn" class="secondary sm" style="width:100%;">LAP-M@STER大会と紐づける</button>
+      </div>
+    </div>
+
     <div class="side-actions" id="mapMgrBar" style="display:none;">
       <button type="button" id="editMapBtn" class="secondary sm">マップ情報編集</button>
       <button type="button" id="delMapBtn" class="danger sm" style="display:none;">マップ削除</button>
     </div>
+
     <div class="track-list" id="trackList">
       <div class="empty">読み込み中...</div>
     </div>
@@ -215,8 +239,9 @@
     </div>
     <div class="frow">
       <div class="fgroup">
-        <label>クラス（任意）</label>
-        <input type="text" id="gClass" placeholder="例: M21A / L" />
+        <label>クラス（任意・LAP-M@STER連動時は候補から選択可）</label>
+        <input type="text" id="gClass" list="lapClassList" placeholder="例: M21A / L" />
+        <datalist id="lapClassList"></datalist>
       </div>
       <div class="fgroup" style="max-width:90px;">
         <label>軌跡の色</label>
@@ -261,9 +286,28 @@
       <div class="fgroup"><label>開催日</label><input type="text" id="emDate" /></div>
       <div class="fgroup"><label>テレイン</label><input type="text" id="emTerrain" /></div>
     </div>
+    <div class="fgroup">
+      <label>紐づける LAP-M@STER 大会</label>
+      <select id="emLapEvent"><option value="">（紐づけない）</option></select>
+    </div>
     <div class="mact">
       <button type="button" class="secondary" id="closeEditMapBtn">キャンセル</button>
       <button type="button" id="saveEditMapBtn" class="green">変更を保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- クイック紐づけモーダル（未紐づけ時の一般user用） -->
+<div class="modal-bg" id="linkModal">
+  <div class="modal">
+    <h2>LAP-M@STER 大会と紐づける</h2>
+    <div class="fgroup">
+      <label>対応する大会を選択</label>
+      <select id="linkLapSel"><option value="">（選択してください）</option></select>
+    </div>
+    <div class="mact">
+      <button type="button" class="secondary" id="closeLinkBtn">キャンセル</button>
+      <button type="button" id="saveLinkBtn" class="green">紐づけを保存</button>
     </div>
   </div>
 </div>
@@ -275,6 +319,7 @@
   const routeId = new URLSearchParams(location.search).get("route_id") || "";
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  const normName = (s) => String(s || "").replace(/[\s ]+/g, "").toLowerCase();
 
   if (!authKey) { alert("ログインが必要です。"); location.href = "index.html"; return; }
   if (!routeId) { location.href = "routemaster_index.html"; return; }
@@ -282,22 +327,20 @@
   const PALETTE = ["#e53935", "#1e88e5", "#43a047", "#fb8c00", "#8e24aa", "#00acc1", "#d81b60", "#3949ab"];
   let myProf = {};
   let evData = null;
+  let lapEvents = [];
+  let lapClasses = []; // [{ name, legCount, runners: [{ name, cumSecs }] }]
   let tracks = [];
   let visibleMap = new Map();
 
-  // 地図・描画状態
   let mapImg = null;
   let cam = { x: 0, y: 0, scale: 1 };
   let isDragging = false, dragStart = { x: 0, y: 0 };
 
-  // 再生状態
   let isPlaying = false;
   let curSec = 0;
   let maxSec = 0;
   let lastFrameTs = 0;
-
-  // GPXアップロード用
-  let parsedPoints = []; // [[lat, lon, t], ...]
+  let parsedPoints = [];
   let isOtherMode = false;
 
   const fmtTime = (sec) => {
@@ -305,6 +348,60 @@
     const m = Math.floor(s / 60), r = s % 60;
     return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
   };
+
+  function parseTimeStr(str) {
+    const s = String(str || "").trim();
+    if (!s || s === "X" || s === "-") return null;
+    if (/^\d+$/.test(s)) return Number(s);
+    const parts = s.split(":").map(Number);
+    if (parts.some(isNaN)) return null;
+    if (parts.length === 2) return parts[0] * 60 + parts[1];
+    if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+    return null;
+  }
+
+  // LAP-M@STER の .lxm + 手動ラップからクラス・累積タイムを構築
+  function parseLapData(lapData) {
+    if (!lapData || !lapData.xml_text) return [];
+    const doc = new DOMParser().parseFromString(lapData.xml_text, "application/xml");
+    const clsMap = new Map();
+
+    doc.querySelectorAll("class").forEach(cEl => {
+      const name = (cEl.querySelector("name")?.textContent || "").trim();
+      const legCount = Number(cEl.querySelector("legcount")?.textContent || 0);
+      if (!name) return;
+      const runners = [];
+      cEl.querySelectorAll("runner").forEach(rEl => {
+        const rName = (rEl.querySelector("name")?.textContent || "").trim();
+        const laps = Array.from(rEl.querySelectorAll("lap")).map(l => parseTimeStr(l.textContent));
+        const cumSecs = [0];
+        let acc = 0, broken = false;
+        for (let i = 0; i < laps.length; i++) {
+          if (laps[i] == null) { broken = true; cumSecs.push(null); }
+          else if (broken) { cumSecs.push(null); }
+          else { acc += laps[i]; cumSecs.push(acc); }
+        }
+        runners.push({ name: rName, cumSecs });
+      });
+      clsMap.set(name, { name, legCount, runners });
+    });
+
+    (lapData.manual_laps || []).forEach(ml => {
+      const cls = clsMap.get(ml.class_name);
+      if (!cls) return;
+      const laps = (ml.laps || []).map(v => v == null ? null : Number(v));
+      const cumSecs = [0];
+      let acc = 0, broken = false;
+      for (let i = 0; i < laps.length; i++) {
+        if (laps[i] == null || isNaN(laps[i])) { broken = true; cumSecs.push(null); }
+        else if (broken) { cumSecs.push(null); }
+        else { acc += laps[i]; cumSecs.push(acc); }
+      }
+      cls.runners.push({ name: ml.name, cumSecs });
+    });
+
+    return Array.from(clsMap.values());
+  }
 
   async function apiPost(payload) {
     const res = await fetch(GAS_URL, {
@@ -317,13 +414,9 @@
     return data;
   }
 
-  // 緯度経度 -> 画像ピクセル座標（アフィン変換）
   function geoToImg(lat, lon) {
     const c = evData.calib;
-    return {
-      x: c.a * lon + c.b * lat + c.c,
-      y: c.d * lon + c.e * lat + c.f
-    };
+    return { x: c.a * lon + c.b * lat + c.c, y: c.d * lon + c.e * lat + c.f };
   }
 
   function fitMap() {
@@ -345,6 +438,32 @@
   }
   window.addEventListener("resize", resizeCanvas);
 
+  function getActiveTracks() {
+    const clsFilter = $("classFilterSel").value;
+    return tracks.filter(tr => {
+      if (clsFilter && tr.class_name !== clsFilter) return false;
+      return visibleMap.get(tr.track_id);
+    });
+  }
+
+  function recomputeMaxSec() {
+    const legIdx = Number($("legSel").value);
+    const active = getActiveTracks();
+    let mx = 0;
+    active.forEach(tr => {
+      if (legIdx >= 0 && tr.cumSecs && tr.cumSecs[legIdx] != null && tr.cumSecs[legIdx + 1] != null) {
+        mx = Math.max(mx, tr.cumSecs[legIdx + 1] - tr.cumSecs[legIdx]);
+      } else if (legIdx < 0 && tr.pxPts.length) {
+        mx = Math.max(mx, tr.pxPts[tr.pxPts.length - 1].t);
+      }
+    });
+    maxSec = mx;
+    $("seekBar").max = String(Math.ceil(maxSec));
+    curSec = Math.min(curSec, maxSec);
+    $("seekBar").value = String(Math.floor(curSec));
+    $("timeDisp").textContent = `${fmtTime(curSec)} / ${fmtTime(maxSec)}`;
+  }
+
   // --- メイン描画 ---
   function renderCanvas() {
     const cv = $("routeCanvas");
@@ -359,21 +478,31 @@
     ctx.drawImage(mapImg, 0, 0);
 
     const tailSec = Number($("tailSel").value);
+    const legIdx = Number($("legSel").value);
     const invScale = 1 / cam.scale;
 
-    tracks.forEach(tr => {
-      if (!visibleMap.get(tr.track_id) || !tr.pxPts || tr.pxPts.length === 0) return;
+    getActiveTracks().forEach(tr => {
+      if (!tr.pxPts || tr.pxPts.length === 0) return;
       const pts = tr.pxPts;
-      const startT = tailSec === 0 ? 0 : Math.max(0, curSec - tailSec);
-      const endT = tailSec === 0 ? Infinity : curSec;
 
-      // 軌跡ライン
+      let offset = 0;
+      let clipEnd = Infinity;
+      if (legIdx >= 0) {
+        if (!tr.cumSecs || tr.cumSecs[legIdx] == null || tr.cumSecs[legIdx + 1] == null) return;
+        offset = tr.cumSecs[legIdx];
+        clipEnd = tr.cumSecs[legIdx + 1];
+      }
+
+      const targetT = Math.min(clipEnd, offset + curSec);
+      const startT = tailSec === 0 ? offset : Math.max(offset, targetT - tailSec);
+      const endT = tailSec === 0 ? clipEnd : targetT;
+
       ctx.beginPath();
       let started = false;
-      let headPt = pts[0];
+      let headPt = null;
       for (let i = 0; i < pts.length; i++) {
         const p = pts[i];
-        if (p.t <= curSec) headPt = p;
+        if (p.t >= offset && p.t <= targetT) headPt = p;
         if (p.t >= startT && p.t <= endT) {
           if (!started) { ctx.moveTo(p.x, p.y); started = true; }
           else ctx.lineTo(p.x, p.y);
@@ -385,7 +514,6 @@
       ctx.lineCap = "round";
       ctx.stroke();
 
-      // 現在位置マーカー
       if (headPt) {
         ctx.beginPath();
         ctx.arc(headPt.x, headPt.y, 6 * invScale, 0, Math.PI * 2);
@@ -395,16 +523,14 @@
         ctx.strokeStyle = "#ffffff";
         ctx.stroke();
 
-        // 名前ラベル
         ctx.font = `bold ${Math.round(12 * invScale)}px sans-serif`;
         ctx.fillStyle = "rgba(0,0,0,0.7)";
-        const label = tr.name;
-        const tw = ctx.measureText(label).width;
+        const tw = ctx.measureText(tr.name).width;
         const lx = headPt.x + 8 * invScale;
         const ly = headPt.y - 6 * invScale;
         ctx.fillRect(lx - 2 * invScale, ly - 11 * invScale, tw + 4 * invScale, 14 * invScale);
         ctx.fillStyle = "#ffffff";
-        ctx.fillText(label, lx, ly);
+        ctx.fillText(tr.name, lx, ly);
       }
     });
 
@@ -418,28 +544,20 @@
     const dt = (ts - lastFrameTs) / 1000;
     lastFrameTs = ts;
     curSec += dt * Number($("speedSel").value);
-    if (curSec >= maxSec) {
-      curSec = maxSec;
-      stopPlay();
-    }
+    if (curSec >= maxSec) { curSec = maxSec; stopPlay(); }
     $("seekBar").value = String(Math.floor(curSec));
     $("timeDisp").textContent = `${fmtTime(curSec)} / ${fmtTime(maxSec)}`;
     renderCanvas();
     if (isPlaying) requestAnimationFrame(tick);
   }
-
   function startPlay() {
     if (maxSec <= 0) return;
     if (curSec >= maxSec) curSec = 0;
-    isPlaying = true;
-    lastFrameTs = 0;
+    isPlaying = true; lastFrameTs = 0;
     $("playBtn").textContent = "⏸ 停止";
     requestAnimationFrame(tick);
   }
-  function stopPlay() {
-    isPlaying = false;
-    $("playBtn").textContent = "▶ 再生";
-  }
+  function stopPlay() { isPlaying = false; $("playBtn").textContent = "▶ 再生"; }
 
   $("playBtn").addEventListener("click", () => isPlaying ? stopPlay() : startPlay());
   $("seekBar").addEventListener("input", (e) => {
@@ -449,7 +567,7 @@
   });
   $("tailSel").addEventListener("change", renderCanvas);
 
-  // --- パン・ズーム操作 ---
+  // --- パン・ズーム ---
   const stage = $("canvasStage");
   stage.addEventListener("pointerdown", (e) => {
     if (e.target.closest(".zoom-tools")) return;
@@ -459,8 +577,7 @@
   });
   stage.addEventListener("pointermove", (e) => {
     if (!isDragging) return;
-    cam.x = e.clientX - dragStart.x;
-    cam.y = e.clientY - dragStart.y;
+    cam.x = e.clientX - dragStart.x; cam.y = e.clientY - dragStart.y;
     renderCanvas();
   });
   stage.addEventListener("pointerup", () => { isDragging = false; });
@@ -468,8 +585,7 @@
   function zoomAt(factor, cx, cy) {
     const newScale = Math.max(0.1, Math.min(8, cam.scale * factor));
     const ratio = newScale / cam.scale;
-    cam.x = cx - (cx - cam.x) * ratio;
-    cam.y = cy - (cy - cam.y) * ratio;
+    cam.x = cx - (cx - cam.x) * ratio; cam.y = cy - (cy - cam.y) * ratio;
     cam.scale = newScale;
     renderCanvas();
   }
@@ -478,10 +594,42 @@
     const rect = stage.getBoundingClientRect();
     zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - rect.left, e.clientY - rect.top);
   }, { passive: false });
-
   $("zInBtn").addEventListener("click", () => zoomAt(1.3, stage.clientWidth / 2, stage.clientHeight / 2));
   $("zOutBtn").addEventListener("click", () => zoomAt(1 / 1.3, stage.clientWidth / 2, stage.clientHeight / 2));
   $("zFitBtn").addEventListener("click", fitMap);
+
+  function updateLegSelect() {
+    const clsName = $("classFilterSel").value;
+    const matchedCls = lapClasses.find(c => c.name === clsName) || (lapClasses.length === 1 ? lapClasses[0] : null);
+    if (matchedCls && matchedCls.legCount > 0) {
+      let opts = `<option value="-1">全コース（スタート〜）</option>`;
+      for (let i = 0; i < matchedCls.legCount; i++) {
+        const from = i === 0 ? "S" : String(i);
+        const to = i === matchedCls.legCount - 1 ? "F" : String(i + 1);
+        opts += `<option value="${i}">レッグ ${i + 1} (${from} → ${to}) マススタート</option>`;
+      }
+      $("legSel").innerHTML = opts;
+      $("legSyncRow").style.display = "flex";
+    } else {
+      $("legSel").innerHTML = `<option value="-1">全コース（スタート〜）</option>`;
+      $("legSyncRow").style.display = "none";
+    }
+    stopPlay();
+    curSec = 0;
+    recomputeMaxSec();
+    renderCanvas();
+  }
+
+  $("classFilterSel").addEventListener("change", () => {
+    renderTrackList();
+    updateLegSelect();
+  });
+  $("legSel").addEventListener("change", () => {
+    stopPlay();
+    curSec = 0;
+    recomputeMaxSec();
+    renderCanvas();
+  });
 
   // --- データ読み込み ---
   async function loadPage() {
@@ -491,6 +639,8 @@
       const res = await apiPost({ action: "getRouteEvent", route_id: routeId });
       myProf = res;
       evData = res.event;
+      lapEvents = res.lap_events || [];
+      lapClasses = parseLapData(res.lap_data);
       const isAdmin = res.role === "admin";
 
       $("pageHeader").classList.toggle("is-admin", isAdmin);
@@ -498,33 +648,52 @@
       $("evTitle").textContent = evData.event_name;
       $("evMeta").textContent = [evData.terrain, evData.date].filter(Boolean).join(" / ");
 
+      if (evData.lap_event_id) {
+        $("goLapBtn").style.display = "inline-block";
+        $("goLapBtn").onclick = () => { location.href = `lapmaster_viewer.html?event_id=${encodeURIComponent(evData.lap_event_id)}`; };
+        $("quickLinkRow").style.display = "none";
+      } else {
+        $("goLapBtn").style.display = "none";
+        $("quickLinkRow").style.display = "flex";
+      }
+
       const canEditMap = isAdmin || evData.is_mine;
       $("mapMgrBar").style.display = canEditMap ? "flex" : "none";
       $("delMapBtn").style.display = isAdmin ? "inline-block" : "none";
 
-      // トラック座標を画像ピクセルに事前変換
+      // クラス候補リスト構築
+      const clsSet = new Set(lapClasses.map(c => c.name));
+      (res.tracks || []).forEach(t => { if (t.class_name) clsSet.add(t.class_name); });
+      const prevFilter = $("classFilterSel").value;
+      $("classFilterSel").innerHTML = `<option value="">全クラス表示</option>` +
+        Array.from(clsSet).map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+      if (clsSet.has(prevFilter)) $("classFilterSel").value = prevFilter;
+      $("lapClassList").innerHTML = Array.from(clsSet).map(c => `<option value="${esc(c)}"></option>`).join("");
+
+      // トラック変換 ＋ LAP-M@STER の通過タイム紐づけ
       tracks = (res.tracks || []).map((t, idx) => {
         const pxPts = (t.points || []).map(p => {
           const xy = geoToImg(p[0], p[1]);
           return { x: xy.x, y: xy.y, t: p[2] };
         });
+        let cumSecs = null;
+        if (lapClasses.length > 0) {
+          const targetClasses = t.class_name ? lapClasses.filter(c => c.name === t.class_name) : lapClasses;
+          for (const lc of targetClasses) {
+            const mr = lc.runners.find(r => normName(r.name) === normName(t.name));
+            if (mr) { cumSecs = mr.cumSecs; break; }
+          }
+        }
         if (!visibleMap.has(t.track_id)) visibleMap.set(t.track_id, true);
-        return { ...t, color: t.color || PALETTE[idx % PALETTE.length], pxPts };
+        return { ...t, color: t.color || PALETTE[idx % PALETTE.length], pxPts, cumSecs };
       });
 
-      maxSec = tracks.reduce((mx, t) => Math.max(mx, t.pxPts.length ? t.pxPts[t.pxPts.length - 1].t : 0), 0);
-      $("seekBar").max = String(Math.ceil(maxSec));
-      curSec = Math.min(curSec, maxSec);
-      $("timeDisp").textContent = `${fmtTime(curSec)} / ${fmtTime(maxSec)}`;
       renderTrackList();
+      updateLegSelect();
 
       if (!mapImg) {
         const img = new Image();
-        img.onload = () => {
-          mapImg = img;
-          resizeCanvas();
-          fitMap();
-        };
+        img.onload = () => { mapImg = img; resizeCanvas(); fitMap(); };
         img.src = res.map_image_data;
       } else {
         renderCanvas();
@@ -538,13 +707,15 @@
   }
 
   function renderTrackList() {
-    $("trackCount").textContent = String(tracks.length);
-    if (!tracks.length) {
-      $("trackList").innerHTML = `<div class="empty">まだルートが登録されていません。<br>「＋ GPX登録」から追加してください。</div>`;
+    const clsFilter = $("classFilterSel").value;
+    const list = tracks.filter(t => !clsFilter || t.class_name === clsFilter);
+    $("trackCount").textContent = String(list.length);
+    if (!list.length) {
+      $("trackList").innerHTML = `<div class="empty">該当するルートがありません。<br>「＋ GPX登録」から追加してください。</div>`;
       return;
     }
     const isAdmin = myProf.role === "admin";
-    $("trackList").innerHTML = tracks.map(tr => {
+    $("trackList").innerHTML = list.map(tr => {
       const dur = tr.pxPts.length ? fmtTime(tr.pxPts[tr.pxPts.length - 1].t) : "00:00";
       const canDel = isAdmin || tr.is_mine;
       return `
@@ -552,7 +723,7 @@
           <input type="checkbox" class="tr-vis" data-id="${esc(tr.track_id)}" ${visibleMap.get(tr.track_id) ? "checked" : ""} />
           <div class="track-color" style="background:${esc(tr.color)};"></div>
           <div class="track-info">
-            <div class="track-name">${esc(tr.name)}</div>
+            <div class="track-name">${esc(tr.name)}${tr.cumSecs ? `<span class="lap-badge">LAP連動</span>` : ""}</div>
             <div class="track-sub">${esc([tr.club, tr.class_name, dur].filter(Boolean).join(" / "))}</div>
           </div>
           ${canDel ? `<button type="button" class="danger sm tr-del" data-id="${esc(tr.track_id)}">×</button>` : ""}
@@ -563,6 +734,7 @@
     $("trackList").querySelectorAll(".tr-vis").forEach(chk => {
       chk.addEventListener("change", () => {
         visibleMap.set(chk.dataset.id, chk.checked);
+        recomputeMaxSec();
         renderCanvas();
       });
     });
@@ -582,7 +754,7 @@
     });
   }
 
-  // --- GPXパース（1秒間隔 [lat, lon, t] に変換） ---
+  // --- GPXパース（1秒間隔 [lat, lon, t]） ---
   function parseGpxTo1Sec(xmlText) {
     const doc = new DOMParser().parseFromString(xmlText, "application/xml");
     if (doc.querySelector("parsererror")) throw new Error("GPX(XML)として解析できませんでした。");
@@ -601,38 +773,24 @@
       const sec = isNaN(ms) ? raw.length : Math.round((ms - t0) / 1000);
       raw.push([Number(lat.toFixed(6)), Number(lon.toFixed(6)), Math.max(0, sec)]);
     }
-    if (raw.length < 2) throw new Error("座標が不足しています。");
-
-    // 1秒間隔に間引き（同じ秒は先頭のみ残す）
     const out = [];
     let lastSec = -1;
-    for (const p of raw) {
-      if (p[2] > lastSec) {
-        out.push(p);
-        lastSec = p[2];
-      }
-    }
+    for (const p of raw) { if (p[2] > lastSec) { out.push(p); lastSec = p[2]; } }
     return out;
   }
 
   function updateTrimUI() {
-    const s = Number($("trimStart").value);
-    const e = Number($("trimEnd").value);
+    const s = Number($("trimStart").value), e = Number($("trimEnd").value);
     $("trimStartVal").textContent = fmtTime(s);
     $("trimEndVal").textContent = fmtTime(e);
     $("trimDurDisp").textContent = fmtTime(Math.max(0, e - s));
   }
-
   $("trimStart").addEventListener("input", () => {
-    if (Number($("trimStart").value) >= Number($("trimEnd").value)) {
-      $("trimStart").value = String(Math.max(0, Number($("trimEnd").value) - 1));
-    }
+    if (Number($("trimStart").value) >= Number($("trimEnd").value)) $("trimStart").value = String(Math.max(0, Number($("trimEnd").value) - 1));
     updateTrimUI();
   });
   $("trimEnd").addEventListener("input", () => {
-    if (Number($("trimEnd").value) <= Number($("trimStart").value)) {
-      $("trimEnd").value = String(Number($("trimStart").value) + 1);
-    }
+    if (Number($("trimEnd").value) <= Number($("trimStart").value)) $("trimEnd").value = String(Number($("trimStart").value) + 1);
     updateTrimUI();
   });
 
@@ -644,18 +802,14 @@
       try {
         parsedPoints = parseGpxTo1Sec(ev.target.result);
         const totalSec = parsedPoints[parsedPoints.length - 1][2];
-        $("trimStart").max = String(totalSec);
-        $("trimEnd").max = String(totalSec);
-        $("trimStart").value = "0";
-        $("trimEnd").value = String(totalSec);
+        $("trimStart").max = String(totalSec); $("trimEnd").max = String(totalSec);
+        $("trimStart").value = "0"; $("trimEnd").value = String(totalSec);
         $("gpxSummary").textContent = `読み込みOK: ${parsedPoints.length}点（全長 ${fmtTime(totalSec)}）`;
         $("trimBox").style.display = "block";
         $("saveGpxBtn").disabled = false;
         updateTrimUI();
       } catch (err) {
-        parsedPoints = [];
-        $("trimBox").style.display = "none";
-        $("saveGpxBtn").disabled = true;
+        parsedPoints = []; $("trimBox").style.display = "none"; $("saveGpxBtn").disabled = true;
         alert("GPX読み込みエラー: " + err.message);
       }
     };
@@ -664,25 +818,16 @@
 
   function setOtherMode(other) {
     isOtherMode = other;
-    if (other) {
-      $("gName").value = ""; $("gClub").value = "";
-      $("toggleOtherBtn").textContent = "自分の情報を入力";
-      $("gName").focus();
-    } else {
-      $("gName").value = myProf.name || "";
-      $("gClub").value = myProf.club || "";
-      $("toggleOtherBtn").textContent = "他の選手を登録";
-    }
+    if (other) { $("gName").value = ""; $("gClub").value = ""; $("toggleOtherBtn").textContent = "自分の情報を入力"; $("gName").focus(); }
+    else { $("gName").value = myProf.name || ""; $("gClub").value = myProf.club || ""; $("toggleOtherBtn").textContent = "他の選手を登録"; }
   }
   $("toggleOtherBtn").addEventListener("click", () => setOtherMode(!isOtherMode));
 
   $("openGpxBtn").addEventListener("click", () => {
-    parsedPoints = [];
-    $("gFile").value = "";
-    $("gClass").value = "";
+    parsedPoints = []; $("gFile").value = "";
+    $("gClass").value = $("classFilterSel").value || "";
     $("gColor").value = PALETTE[tracks.length % PALETTE.length];
-    $("trimBox").style.display = "none";
-    $("saveGpxBtn").disabled = true;
+    $("trimBox").style.display = "none"; $("saveGpxBtn").disabled = true;
     setOtherMode(false);
     $("gpxModal").classList.add("open");
   });
@@ -692,34 +837,22 @@
     const name = $("gName").value.trim();
     if (!name) return alert("氏名を入力してください。");
     if (parsedPoints.length < 2) return alert("GPXファイルを選択してください。");
-
-    const s = Number($("trimStart").value);
-    const e = Number($("trimEnd").value);
-    const trimmed = parsedPoints
-      .filter(p => p[2] >= s && p[2] <= e)
-      .map(p => [p[0], p[1], p[2] - s]);
-
+    const s = Number($("trimStart").value), e = Number($("trimEnd").value);
+    const trimmed = parsedPoints.filter(p => p[2] >= s && p[2] <= e).map(p => [p[0], p[1], p[2] - s]);
     if (trimmed.length < 2) return alert("切り出し範囲が短すぎます。");
 
     $("saveGpxBtn").disabled = true;
-    $("loadingBar").textContent = "ルートを保存中...";
-    $("loadingBar").style.display = "block";
+    $("loadingBar").textContent = "ルートを保存中..."; $("loadingBar").style.display = "block";
     try {
       await apiPost({
-        action: "saveRouteTrack",
-        route_id: routeId,
-        name,
-        club: $("gClub").value.trim(),
-        class_name: $("gClass").value.trim(),
-        color: $("gColor").value,
-        points: trimmed
+        action: "saveRouteTrack", route_id: routeId, name,
+        club: $("gClub").value.trim(), class_name: $("gClass").value.trim(),
+        color: $("gColor").value, points: trimmed
       });
       $("gpxModal").classList.remove("open");
       await loadPage();
     } catch (err) {
-      alert("保存エラー: " + err.message);
-      $("saveGpxBtn").disabled = false;
-      $("loadingBar").style.display = "none";
+      alert("保存エラー: " + err.message); $("saveGpxBtn").disabled = false; $("loadingBar").style.display = "none";
     }
   });
 
@@ -728,6 +861,9 @@
     $("emName").value = evData.event_name;
     $("emDate").value = evData.date;
     $("emTerrain").value = evData.terrain;
+    $("emLapEvent").innerHTML = `<option value="">（紐づけない）</option>` +
+      lapEvents.map(le => `<option value="${esc(le.event_id)}">${esc(le.date ? le.date + " " : "")}${esc(le.event_name)}</option>`).join("");
+    $("emLapEvent").value = evData.lap_event_id || "";
     $("editMapModal").classList.add("open");
   });
   $("closeEditMapBtn").addEventListener("click", () => $("editMapModal").classList.remove("open"));
@@ -735,37 +871,48 @@
     const event_name = $("emName").value.trim();
     if (!event_name) return alert("大会・練習会名を入力してください。");
     $("saveEditMapBtn").disabled = true;
-    $("loadingBar").textContent = "マップ情報を更新中...";
-    $("loadingBar").style.display = "block";
+    $("loadingBar").textContent = "マップ情報を更新中..."; $("loadingBar").style.display = "block";
     try {
       await apiPost({
-        action: "updateRouteEvent",
-        route_id: routeId,
-        event_name,
-        date: $("emDate").value.trim(),
-        terrain: $("emTerrain").value.trim()
+        action: "updateRouteEvent", route_id: routeId, event_name,
+        date: $("emDate").value.trim(), terrain: $("emTerrain").value.trim(),
+        lap_event_id: $("emLapEvent").value
       });
       $("editMapModal").classList.remove("open");
       await loadPage();
     } catch (err) {
-      alert("更新エラー: " + err.message);
-      $("loadingBar").style.display = "none";
-    } finally {
-      $("saveEditMapBtn").disabled = false;
-    }
+      alert("更新エラー: " + err.message); $("loadingBar").style.display = "none";
+    } finally { $("saveEditMapBtn").disabled = false; }
+  });
+
+  // --- クイック紐づけ ---
+  $("openLinkBtn").addEventListener("click", () => {
+    $("linkLapSel").innerHTML = `<option value="">（選択してください）</option>` +
+      lapEvents.map(le => `<option value="${esc(le.event_id)}">${esc(le.date ? le.date + " " : "")}${esc(le.event_name)}</option>`).join("");
+    $("linkModal").classList.add("open");
+  });
+  $("closeLinkBtn").addEventListener("click", () => $("linkModal").classList.remove("open"));
+  $("saveLinkBtn").addEventListener("click", async () => {
+    const lapId = $("linkLapSel").value;
+    if (!lapId) return alert("大会を選択してください。");
+    $("saveLinkBtn").disabled = true;
+    $("loadingBar").textContent = "紐づけを保存中..."; $("loadingBar").style.display = "block";
+    try {
+      await apiPost({ action: "linkRouteToLap", route_id: routeId, lap_event_id: lapId });
+      $("linkModal").classList.remove("open");
+      await loadPage();
+    } catch (err) {
+      alert("エラー: " + err.message); $("loadingBar").style.display = "none";
+    } finally { $("saveLinkBtn").disabled = false; }
   });
 
   $("delMapBtn").addEventListener("click", async () => {
     if (!confirm("このマップと登録されている全ルートを完全に削除しますか？")) return;
-    $("loadingBar").textContent = "マップを削除中...";
-    $("loadingBar").style.display = "block";
+    $("loadingBar").textContent = "マップを削除中..."; $("loadingBar").style.display = "block";
     try {
       await apiPost({ action: "deleteRouteEvent", route_id: routeId });
       location.href = "routemaster_index.html";
-    } catch (err) {
-      alert("削除エラー: " + err.message);
-      $("loadingBar").style.display = "none";
-    }
+    } catch (err) { alert("削除エラー: " + err.message); $("loadingBar").style.display = "none"; }
   });
 
   $("logoutBtn").addEventListener("click", () => {
