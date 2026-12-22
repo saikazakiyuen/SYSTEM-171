@@ -11,9 +11,8 @@
 
   <style>
     * { box-sizing: border-box; border-radius: 0 !important; }
-    body { margin: 0; font-family: "BIZ UDPGothic", sans-serif; background: #f5f7fa; color: #212121; font-size: 14px; }
+    body { margin: 0; font-family: "Meiryo", sans-serif; -webkit-text-size-adjust: 100%; background: #f5f7fa; color: #212121; font-size: 14px; }
     button, input, select, textarea { font-family: inherit; }
-
 
     /* PC版ヘッダー */
     header {
@@ -49,27 +48,29 @@
     .hint { font-size: 11px; color: #607d8b; margin-top: 3px; }
     .msg { margin-top: 12px; font-size: 13px; min-height: 18px; }
 
-    /* スマホ版ヘッダー（幅768px以下） */
+    /* スマホ版（幅768px以下） */
     @media (max-width: 768px) {
+      body { font-family: "BIZ UDPGothic", sans-serif; }
       header {
-        height: auto;
-        padding: 12px 12px 10px;
-        flex-direction: column;
-        align-items: stretch;
-        gap: 10px;
+        height: auto; padding: 12px 12px 10px;
+        flex-direction: column; align-items: stretch; gap: 10px;
       }
       .header-left { width: 100%; display: flex; align-items: center; gap: 0; }
       .header-left a, .header-left > img { flex: 1; display: flex; justify-content: center; align-items: center; }
       .logo-sep { height: 28px; margin: 0 8px; }
       .site-logo { height: auto; max-height: 32px; max-width: 100%; }
       .welcome-text { display: none; }
-      .header-right { width: 100%; display: flex; gap: 8px; }
-      .header-right button { flex: 1; padding: 8px 6px; font-size: 12px; }
+      .header-right { width: 100%; display: flex; align-items: stretch; gap: 8px; }
+      .header-right button {
+        flex: 1; height: 36px; padding: 0 6px; font-size: 13px !important;
+        line-height: 1; display: flex; align-items: center; justify-content: center; white-space: nowrap;
+      }
       .container { margin: 14px auto; padding: 0 10px; }
       .card { padding: 16px 14px; }
       .form-group input, .form-group select { font-size: 16px; }
     }
   </style>
+
 </head>
 <body>
 
