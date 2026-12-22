@@ -95,6 +95,13 @@
       .card { padding: 12px 12px; }
       .modal { padding: 14px 14px; }
       .fgroup input, .fgroup select, .fgroup textarea { font-size: 16px; }
+    
+      /* 表をスマホ幅に収める */
+      table { font-size: 12px; }
+      th, td { padding: 7px 4px; white-space: normal; word-break: break-word; }
+      #eventsArea th:nth-child(1), #eventsArea td:nth-child(1),
+      #eventsArea th:nth-child(5), #eventsArea td:nth-child(5) { white-space: nowrap; }
+      #eventsArea th:nth-child(6), #eventsArea td:nth-child(6) { display: none; }
     }
   </style>
 
