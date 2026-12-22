@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ROUTE-M@STER - SYSTEM-171</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    * { box-sizing: border-box; border-radius: 0 !important; }
+    body { margin: 0; font-family: "Meiryo", sans-serif; -webkit-text-size-adjust: 100%; background: #f5f7fa; color: #212121; font-size: 14px; }
+    button, input, select, textarea { font-family: inherit; }
+
+    /* PC版ヘッダー */
+    header {
+      background: #263238; color: #fff; height: 80px; padding: 0 24px;
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: nowrap; gap: 16px; transition: background 0.2s;
+    }
+    header.is-admin { background: #1b4332; }
+    .header-left { display: flex; align-items: center; gap: 16px; flex-shrink: 0; }
+    .header-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .site-logo { height: 40px; width: auto; display: block; }
+    .logo-sep { width: 1px; height: 34px; background: #546e7a; flex-shrink: 0; }
+    .welcome-text { font-size: 13px; color: #eceff1; margin-right: 4px; }
+    .admin-tag { color: #ff5252; font-weight: 700; margin-left: 2px; }
+
+    button { cursor: pointer; background: #1976d2; color: #fff; border: none; padding: 7px 14px; font-size: 13px; font-weight: 500; }
+    button:hover { opacity: 0.9; }
+    button.secondary { background: #546e7a; }
+    button.create-btn { background: #2e7d32; }
+    button.danger { background: #c62828; padding: 4px 8px; font-size: 12px; }
+    button:disabled { background: #b0bec5; cursor: not-allowed; }
+
+    #loadingBar { display: none; background: #e3f2fd; color: #0d47a1; padding: 6px 20px; font-size: 12px; border-bottom: 1px solid #90caf9; }
+
+    .container { max-width: 1000px; margin: 20px auto; padding: 0 16px; display: grid; gap: 20px; }
+    .card { background: #fff; border: 1px solid #cfd8dc; padding: 16px 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+    .card-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; border-bottom: 2px solid #eceff1; padding-bottom: 8px; }
+    .card-head h2 { margin: 0; font-size: 16px; color: #263238; }
+
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid #eceff1; padding: 9px 10px; text-align: left; white-space: nowrap; }
+    th { background: #f5f7fa; color: #455a64; font-weight: 600; }
+    tr:hover td { background: #f8fbff; }
+    .event-link { color: #1565c0; font-weight: 600; text-decoration: none; }
+    .event-link:hover { text-decoration: underline; }
+    .empty { color: #78909c; text-align: center; padding: 20px; }
+    .error { display: none; background: #ffebee; color: #b71c1c; border: 1px solid #ef9a9a; padding: 8px 12px; }
+
+    /* 新規マップ登録モーダル */
+    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 150; align-items: center; justify-content: center; padding: 12px; }
+    .modal-bg.open { display: flex; }
+    .modal { background: #fff; width: 100%; max-width: 1080px; max-height: 94vh; overflow-y: auto; padding: 18px 22px; }
+    .modal h2 { margin: 0 0 12px; font-size: 16px; color: #263238; border-bottom: 2px solid #eceff1; padding-bottom: 8px; }
+    .frow { display: flex; gap: 12px; flex-wrap: wrap; }
+    .fgroup { margin-bottom: 10px; flex: 1; min-width: 180px; }
+    .fgroup label { display: block; font-size: 12px; font-weight: 600; color: #455a64; margin-bottom: 4px; }
+    .fgroup input[type="text"], .fgroup input[type="file"], .fgroup select {
+      width: 100%; padding: 7px 10px; border: 1px solid #b0bec5; font-size: 14px; background: #fff;
+    }
+    .img-info { font-size: 12px; color: #2e7d32; background: #e8f5e9; padding: 6px 10px; margin-bottom: 10px; display: none; }
+
+    /* キャリブレーション領域 */
+    .calib-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; background: #eceff1; padding: 8px 12px; margin-bottom: 8px; font-size: 12px; }
+    .calib-pts { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pt-btn { padding: 4px 10px; font-size: 12px; background: #cfd8dc; color: #263238; border: 1px solid #90a4ae; }
+    .pt-btn.active { background: #1976d2; color: #fff; border-color: #0d47a1; }
+    .pt-btn.done { background: #2e7d32; color: #fff; border-color: #1b5e20; }
+
+    .calib-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .calib-pane { border: 1px solid #b0bec5; background: #fafafa; display: flex; flex-direction: column; }
+    .calib-pane-head { background: #37474f; color: #fff; padding: 5px 10px; font-size: 12px; display: flex; justify-content: space-between; align-items: center; }
+    #geoMap { width: 100%; height: 380px; }
+    .img-canvas-wrap { position: relative; width: 100%; height: 380px; overflow: auto; background: #e0e0e0; cursor: crosshair; }
+    #omapCanvas { display: block; }
+    .mact { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+    /* スマホ版（幅768px以下） */
+    @media (max-width: 768px) {
+      body { font-family: "BIZ UDPGothic", sans-serif; }
+      header {
+        height: auto; padding: 12px 12px 10px;
+        flex-direction: column; align-items: stretch; gap: 10px;
+      }
+      .header-left { width: 100%; display: flex; align-items: center; gap: 0; }
+      .header-left a, .header-left > img { flex: 1; display: flex; justify-content: center; align-items: center; }
+      .logo-sep { height: 28px; margin: 0 8px; }
+      .site-logo { height: auto; max-height: 32px; max-width: 100%; }
+      .welcome-text { display: none; }
+      .header-right { width: 100%; display: flex; align-items: stretch; gap: 6px; }
+      .header-right button {
+        flex: 1; height: 36px; padding: 0 4px; font-size: 12px !important;
+        line-height: 1; display: flex; align-items: center; justify-content: center; white-space: nowrap;
+      }
+      .container { margin: 14px auto; padding: 0 10px; }
+      .card { padding: 12px 12px; }
+      table { font-size: 12px; }
+      th, td { padding: 7px 5px; white-space: normal; word-break: break-word; }
+      th:first-child, td:first-child { white-space: nowrap; }
+      #eventsArea th:nth-child(4), #eventsArea td:nth-child(4) { display: none; }
+      .calib-grid { grid-template-columns: 1fr; }
+      #geoMap, .img-canvas-wrap { height: 280px; }
+      .modal { padding: 12px; }
+      .fgroup input { font-size: 16px; }
+    }
+  </style>
+</head>
+<body>
+
+<header id="pageHeader">
+  <div class="header-left">
+    <a href="index.html" title="SYSTEM-171 トップへ">
+      <img src="system-171_logo.svg" alt="SYSTEM-171" class="site-logo" />
+    </a>
+    <div class="logo-sep"></div>
+    <img src="ROUTE-MASTER_logo.svg" alt="ROUTE-M@STER" class="site-logo" />
+  </div>
+  <div class="header-right">
+    <span id="welcomeText" class="welcome-text"></span>
+    <button type="button" id="createBtn" class="create-btn">＋ 新規マップ登録</button>
+    <button type="button" id="adminBtn" style="display:none; background:#d32f2f;" onclick="location.href='admin.html'">管理者メニュー</button>
+    <button type="button" id="manualBtn" style="display:none; background:#1976d2;" onclick="location.href='user_manual.html'">ユーザーガイド</button>
+    <button type="button" id="logoutBtn" class="secondary">ログアウト</button>
+  </div>
+</header>
+
+<div id="loadingBar">読み込み中...</div>
+
+<div class="container">
+  <div class="error" id="errorBox"></div>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>登録済みマップ一覧</h2>
+      <button type="button" id="reloadBtn" class="secondary" style="font-size:12px;">更新</button>
+    </div>
+    <div id="eventsArea" class="table-scroll"><div class="empty">読み込み中...</div></div>
+  </section>
+</div>
+
+<!-- 新規マップ登録モーダル -->
+<div class="modal-bg" id="createModal">
+  <div class="modal">
+    <h2>新規マップ登録 ＆ 3点キャリブレーション</h2>
+    <div class="frow">
+      <div class="fgroup">
+        <label>大会・練習会名（必須）</label>
+        <input type="text" id="mName" placeholder="例: 六甲台キャンパストレ" />
+      </div>
+      <div class="fgroup" style="max-width:180px;">
+        <label>開催日</label>
+        <input type="text" id="mDate" placeholder="例: 2026/12/22" />
+      </div>
+      <div class="fgroup">
+        <label>テレイン</label>
+        <input type="text" id="mTerrain" placeholder="例: 神戸大学六甲台" />
+      </div>
+    </div>
+
+    <div class="fgroup">
+      <label>O-map 画像ファイル（JPG / PNG：長辺2500px以下に自動圧縮）</label>
+      <input type="file" id="mFile" accept="image/*" />
+    </div>
+    <div class="img-info" id="imgInfo"></div>
+
+    <div class="calib-bar">
+      <div class="calib-pts">
+        <button type="button" class="pt-btn active" data-pt="0">基準点 1（赤）</button>
+        <button type="button" class="pt-btn" data-pt="1">基準点 2（青）</button>
+        <button type="button" class="pt-btn" data-pt="2">基準点 3（緑）</button>
+      </div>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <span id="calibStatus" style="color:#455a64;">左右の地図で同じ場所を3点クリックしてください</span>
+        <button type="button" id="clearPtsBtn" class="secondary" style="padding:4px 8px; font-size:11px;">点リセット</button>
+      </div>
+    </div>
+
+    <div class="calib-grid">
+      <div class="calib-pane">
+        <div class="calib-pane-head">
+          <span>① 基準地図（地理院地図 / OSM）</span>
+          <select id="baseLayerSel" style="padding:2px 6px; font-size:11px; color:#212121;">
+            <option value="gsi">地理院地図（標準）</option>
+            <option value="gsi_photo">地理院（航空写真）</option>
+            <option value="osm">OpenStreetMap</option>
+          </select>
+        </div>
+        <div id="geoMap"></div>
+      </div>
+
+      <div class="calib-pane">
+        <div class="calib-pane-head">
+          <span>② O-map 画像（クリックで基準点を指定）</span>
+          <div style="display:flex; gap:4px;">
+            <button type="button" id="zoomOutBtn" class="secondary" style="padding:1px 7px; font-size:11px;">－</button>
+            <button type="button" id="zoomInBtn" class="secondary" style="padding:1px 7px; font-size:11px;">＋</button>
+          </div>
+        </div>
+        <div class="img-canvas-wrap" id="imgWrap">
+          <canvas id="omapCanvas"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="mact">
+      <button type="button" class="secondary" id="closeCreateBtn">キャンセル</button>
+      <button type="button" id="saveMapBtn" class="create-btn">マップを登録して開く</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const GAS_URL = "https://script.google.com/macros/s/AKfycbzRCmZfijDbWq2SDVqwOl82cEILPEAYpodDdP9jPKwUcOyXHB9x5SkcYKG8FFLMAt8mPw/exec";
+  const authKey = sessionStorage.getItem("lc_auth_key") || "";
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+
+  if (!authKey) {
+    alert("ログインが必要です。トップページへ戻ります。");
+    location.href = "index.html";
+    return;
+  }
+
+  let myRole = "user";
+  let geoMap = null;
+  let baseLayers = {};
+  let currentBase = null;
+  const PT_COLORS = ["#e53935", "#1e88e5", "#2e7d32"];
+  let activePt = 0;
+  let geoPts = [null, null, null];
+  let geoMarkers = [null, null, null];
+  let imgPts = [null, null, null];
+
+  let resizedDataUrl = "";
+  let loadedImg = null;
+  let imgW = 0, imgH = 0;
+  let imgScale = 0.5;
+
+  async function apiPost(payload) {
+    const res = await fetch(GAS_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ ...payload, key: authKey })
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || "サーバーエラー");
+    return data;
+  }
+
+  async function loadList() {
+    $("errorBox").style.display = "none";
+    $("loadingBar").style.display = "block";
+    try {
+      const res = await apiPost({ action: "listRouteEvents" });
+      myRole = res.role || "user";
+      const isAdmin = myRole === "admin";
+      const dispName = res.name || authKey;
+
+      $("pageHeader").classList.toggle("is-admin", isAdmin);
+      $("adminBtn").style.display = isAdmin ? "inline-block" : "none";
+      $("manualBtn").style.display = isAdmin ? "none" : "inline-block";
+      $("welcomeText").innerHTML = `ようこそ ${esc(dispName)}さん` + (isAdmin ? `<span class="admin-tag">【管理者権限】</span>` : "");
+
+      renderEvents(res.events || []);
+    } catch (err) {
+      $("errorBox").textContent = "読み込みエラー: " + err.message;
+      $("errorBox").style.display = "block";
+    } finally {
+      $("loadingBar").style.display = "none";
+    }
+  }
+
+  function renderEvents(events) {
+    if (!events.length) {
+      $("eventsArea").innerHTML = `<div class="empty">まだマップが登録されていません。右上の「＋ 新規マップ登録」から追加してください。</div>`;
+      return;
+    }
+    $("eventsArea").innerHTML = `
+      <table>
+        <thead>
+          <tr><th>開催日</th><th>大会・練習会名</th><th>テレイン</th><th>登録日時</th></tr>
+        </thead>
+        <tbody>
+          ${events.map(ev => `
+            <tr>
+              <td>${esc(ev.date || "-")}</td>
+              <td><a class="event-link" href="routemaster_view.html?route_id=${encodeURIComponent(ev.route_id)}">${esc(ev.event_name)}</a></td>
+              <td>${esc(ev.terrain || "-")}</td>
+              <td style="color:#607d8b; font-size:12px;">${esc(ev.created_at)}</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    `;
+  }
+
+  // --- Leaflet 初期化 ---
+  function initGeoMap() {
+    if (geoMap) {
+      setTimeout(() => geoMap.invalidateSize(), 150);
+      return;
+    }
+    geoMap = L.map("geoMap").setView([34.725, 135.235], 14);
+    baseLayers = {
+      gsi: L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png", { attribution: "地理院地図", maxZoom: 18 }),
+      gsi_photo: L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg", { attribution: "地理院地図", maxZoom: 18 }),
+      osm: L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OSM", maxZoom: 19 })
+    };
+    currentBase = baseLayers.gsi.addTo(geoMap);
+
+    geoMap.on("click", (e) => {
+      geoPts[activePt] = { lat: e.latlng.lat, lon: e.latlng.lng };
+      if (geoMarkers[activePt]) geoMap.removeLayer(geoMarkers[activePt]);
+      geoMarkers[activePt] = L.circleMarker(e.latlng, {
+        radius: 7, color: "#fff", weight: 2, fillColor: PT_COLORS[activePt], fillOpacity: 1
+      }).addTo(geoMap).bindTooltip(String(activePt + 1), { permanent: true, direction: "right" });
+      updateCalibUI();
+    });
+  }
+
+  $("baseLayerSel").addEventListener("change", (e) => {
+    if (!geoMap) return;
+    if (currentBase) geoMap.removeLayer(currentBase);
+    currentBase = baseLayers[e.target.value].addTo(geoMap);
+  });
+
+  // --- 画像リサイズ（長辺2500px以下のJPEG） ---
+  $("mFile").addEventListener("change", (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const MAX_SIDE = 2500;
+        let w = img.naturalWidth, h = img.naturalHeight;
+        if (w > MAX_SIDE || h > MAX_SIDE) {
+          const ratio = Math.min(MAX_SIDE / w, MAX_SIDE / h);
+          w = Math.round(w * ratio);
+          h = Math.round(h * ratio);
+        }
+        const off = document.createElement("canvas");
+        off.width = w; off.height = h;
+        const ctx = off.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+
+        resizedDataUrl = off.toDataURL("image/jpeg", 0.82);
+        const kb = Math.round((resizedDataUrl.length * 3 / 4) / 1024);
+        $("imgInfo").textContent = `読み込みOK: ${w}×${h}px（約 ${kb} KB に圧縮済み）`;
+        $("imgInfo").style.display = "block";
+
+        const dispImg = new Image();
+        dispImg.onload = () => {
+          loadedImg = dispImg;
+          imgW = w; imgH = h;
+          imgScale = Math.min(1, ($("imgWrap").clientWidth - 10) / w);
+          imgPts = [null, null, null];
+          drawOmap();
+          updateCalibUI();
+        };
+        dispImg.src = resizedDataUrl;
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  function drawOmap() {
+    const cv = $("omapCanvas");
+    if (!loadedImg) { cv.width = 0; cv.height = 0; return; }
+    cv.width = Math.round(imgW * imgScale);
+    cv.height = Math.round(imgH * imgScale);
+    const ctx = cv.getContext("2d");
+    ctx.drawImage(loadedImg, 0, 0, cv.width, cv.height);
+
+    imgPts.forEach((pt, idx) => {
+      if (!pt) return;
+      const x = pt.x * imgScale, y = pt.y * imgScale;
+      ctx.beginPath();
+      ctx.arc(x, y, 7, 0, Math.PI * 2);
+      ctx.fillStyle = PT_COLORS[idx];
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#fff";
+      ctx.stroke();
+      ctx.fillStyle = "#fff";
+      ctx.font = "bold 11px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(String(idx + 1), x, y);
+    });
+  }
+
+  $("omapCanvas").addEventListener("click", (e) => {
+    if (!loadedImg) return;
+    const rect = $("omapCanvas").getBoundingClientRect();
+    const x = (e.clientX - rect.left) / imgScale;
+    const y = (e.clientY - rect.top) / imgScale;
+    imgPts[activePt] = { x, y };
+    drawOmap();
+    updateCalibUI();
+  });
+
+  $("zoomInBtn").addEventListener("click", () => { if (loadedImg) { imgScale = Math.min(2, imgScale * 1.25); drawOmap(); } });
+  $("zoomOutBtn").addEventListener("click", () => { if (loadedImg) { imgScale = Math.max(0.15, imgScale / 1.25); drawOmap(); } });
+
+  document.querySelectorAll(".pt-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      activePt = Number(btn.dataset.pt);
+      updateCalibUI();
+    });
+  });
+
+  function updateCalibUI() {
+    let doneCnt = 0;
+    document.querySelectorAll(".pt-btn").forEach(btn => {
+      const idx = Number(btn.dataset.pt);
+      const isDone = Boolean(geoPts[idx] && imgPts[idx]);
+      if (isDone) doneCnt++;
+      btn.classList.toggle("active", idx === activePt);
+      btn.classList.toggle("done", isDone && idx !== activePt);
+    });
+    $("calibStatus").textContent = doneCnt === 3
+      ? "3点設定完了！このまま登録できます。"
+      : `基準点 ${activePt + 1} を選択中（完了: ${doneCnt}/3点）`;
+    $("calibStatus").style.color = doneCnt === 3 ? "#2e7d32" : "#455a64";
+  }
+
+  function resetPoints() {
+    geoPts = [null, null, null];
+    imgPts = [null, null, null];
+    geoMarkers.forEach(m => { if (m && geoMap) geoMap.removeLayer(m); });
+    geoMarkers = [null, null, null];
+    activePt = 0;
+    drawOmap();
+    updateCalibUI();
+  }
+  $("clearPtsBtn").addEventListener("click", resetPoints);
+
+  // 3点アフィン変換の解法: x = a*lon + b*lat + c, y = d*lon + e*lat + f
+  function solveAffine(gPts, iPts) {
+    const [g0, g1, g2] = gPts;
+    const [p0, p1, p2] = iPts;
+    const det = g0.lon * (g1.lat - g2.lat) - g0.lat * (g1.lon - g2.lon) + (g1.lon * g2.lat - g2.lon * g1.lat);
+    if (Math.abs(det) < 1e-12) throw new Error("3点が一直線上に近すぎます。三角形になるように離して指定してください。");
+
+    function solve3(v0, v1, v2) {
+      const a = (v0 * (g1.lat - g2.lat) - g0.lat * (v1 - v2) + (v1 * g2.lat - v2 * g1.lat)) / det;
+      const b = (g0.lon * (v1 - v2) - v0 * (g1.lon - g2.lon) + (g1.lon * v2 - g2.lon * v1)) / det;
+      const c = (g0.lon * (g1.lat * v2 - g2.lat * v1) - g0.lat * (g1.lon * v2 - g2.lon * v1) + v0 * (g1.lon * g2.lat - g2.lon * g1.lat)) / det;
+      return [a, b, c];
+    }
+    const [a, b, c] = solve3(p0.x, p1.x, p2.x);
+    const [d, e, f] = solve3(p0.y, p1.y, p2.y);
+    return { w: imgW, h: imgH, a, b, c, d, e, f, geoPts: gPts, imgPts: iPts };
+  }
+
+  $("createBtn").addEventListener("click", () => {
+    const today = new Date();
+    $("mName").value = "";
+    $("mDate").value = `${today.getFullYear()}/${String(today.getMonth() + 1).padStart(2, "0")}/${String(today.getDate()).padStart(2, "0")}`;
+    $("mTerrain").value = "";
+    $("mFile").value = "";
+    $("imgInfo").style.display = "none";
+    resizedDataUrl = ""; loadedImg = null;
+    resetPoints();
+    $("createModal").classList.add("open");
+    initGeoMap();
+  });
+  $("closeCreateBtn").addEventListener("click", () => $("createModal").classList.remove("open"));
+
+  $("saveMapBtn").addEventListener("click", async () => {
+    const event_name = $("mName").value.trim();
+    if (!event_name) return alert("大会・練習会名を入力してください。");
+    if (!resizedDataUrl) return alert("O-map 画像を選択してください。");
+    if (!geoPts.every(Boolean) || !imgPts.every(Boolean)) {
+      return alert("左右の地図で3点すべての基準点を指定してください。");
+    }
+
+    let calib;
+    try {
+      calib = solveAffine(geoPts, imgPts);
+    } catch (err) {
+      return alert(err.message);
+    }
+
+    $("saveMapBtn").disabled = true;
+    $("loadingBar").textContent = "マップをGoogle Driveへ保存中...";
+    $("loadingBar").style.display = "block";
+    try {
+      const res = await apiPost({
+        action: "createRouteEvent",
+        event_name,
+        date: $("mDate").value.trim(),
+        terrain: $("mTerrain").value.trim(),
+        map_image_data: resizedDataUrl,
+        calib
+      });
+      location.href = `routemaster_view.html?route_id=${encodeURIComponent(res.event.route_id)}`;
+    } catch (err) {
+      alert("登録エラー: " + err.message);
+      $("saveMapBtn").disabled = false;
+      $("loadingBar").style.display = "none";
+    }
+  });
+
+  $("reloadBtn").addEventListener("click", loadList);
+  $("logoutBtn").addEventListener("click", () => {
+    sessionStorage.removeItem("lc_auth_key");
+    location.href = "index.html";
+  });
+
+  loadList();
+})();
+</script>
+</body>
+</html>
