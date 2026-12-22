@@ -11,9 +11,9 @@
 
   <style>
     * { box-sizing: border-box; border-radius: 0 !important; }
-    body { margin: 0; font-family: "BIZ UDPGothic", sans-serif; background: #f5f7fa; color: #212121; font-size: 13px; }
+    body { margin: 0; font-family: "Meiryo", sans-serif; -webkit-text-size-adjust: 100%; background: #f5f7fa; color: #212121; font-size: 13px; }
     button, input, select, textarea { font-family: inherit; }
-    
+
     /* PC版ヘッダー */
     header {
       background: #263238; color: #fff; height: 80px; padding: 0 24px;
@@ -111,12 +111,10 @@
 
     /* スマホ版（幅768px以下） */
     @media (max-width: 768px) {
+      body { font-family: "BIZ UDPGothic", sans-serif; }
       header {
-        height: auto;
-        padding: 12px 12px 10px;
-        flex-direction: column;
-        align-items: stretch;
-        gap: 10px;
+        height: auto; padding: 12px 12px 10px;
+        flex-direction: column; align-items: stretch; gap: 10px;
       }
       .header-left { flex-direction: column; align-items: stretch; gap: 8px; width: 100%; }
       .header-logos { width: 100%; gap: 0; }
@@ -126,8 +124,11 @@
       .event-head-info { text-align: center; border-top: 1px solid rgba(255,255,255,0.15); padding-top: 6px; }
       .site-logo { height: auto; max-height: 32px; max-width: 100%; }
       .welcome-text { display: none; }
-      .header-right { width: 100%; display: flex; gap: 6px; }
-      .header-right button { flex: 1; padding: 8px 6px; font-size: 12px; }
+      .header-right { width: 100%; display: flex; align-items: stretch; gap: 6px; }
+      .header-right button {
+        flex: 1; height: 36px; padding: 0 6px; font-size: 13px !important;
+        line-height: 1; display: flex; align-items: center; justify-content: center; white-space: nowrap;
+      }
 
       .toolbar { padding: 8px 10px; gap: 6px; }
       .toolbar select { flex: 1; min-width: 130px; max-width: none !important; font-size: 14px; }
@@ -143,6 +144,7 @@
       .cum-min, .cum-sec { width: 40px; padding: 4px 2px; }
     }
   </style>
+
 </head>
 <body>
 
