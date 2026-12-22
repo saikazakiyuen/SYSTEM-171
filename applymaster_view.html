@@ -139,7 +139,7 @@
     <div class="meta-row" id="evMeta"></div>
     <div class="desc-box" id="evDesc" style="display:none;"></div>
     <div class="mgr-bar" id="mgrBar" style="display:none;">
-      <button type="button" id="csvBtn" class="green">JOY転記用CSV出力</button>
+<!--      <button type="button" id="csvBtn" class="green">JOY転記用CSV出力</button>  -->
       <button type="button" id="editEventBtn" class="secondary">募集内容を編集</button>
       <button type="button" id="delEventBtn" class="danger">この募集を削除</button>
     </div>
@@ -642,6 +642,7 @@
     }
   });
 
+<!--
   // --- CSV出力（JOY転記・総務管理用） ---
   $("csvBtn").addEventListener("click", () => {
     const cqs = evData.custom_qs || [];
@@ -663,7 +664,8 @@
     a.click();
     URL.revokeObjectURL(a.href);
   });
-
+-->
+  
   // --- 募集内容編集・削除（担当・admin用） ---
   function addEditCqRow(title = "", opts = "") {
     const div = document.createElement("div");
