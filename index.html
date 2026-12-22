@@ -143,6 +143,7 @@
   <div class="header-right">
     <span id="welcomeText" class="welcome-text"></span>
     <button type="button" id="adminBtn" style="display:none; background:#d32f2f;" onclick="location.href='admin.html'">管理者メニュー</button>
+    <button type="button" id="manualBtn" style="display:none; background:#1976d2;" onclick="location.href='user_manual.html'">ユーザーガイド</button>
     <button type="button" id="logoutBtn" class="secondary">ログアウト</button>
   </div>
 </header>
@@ -223,6 +224,7 @@
     const isAdmin = myProfile.role === "admin";
     $("pageHeader").classList.toggle("is-admin", isAdmin);
     $("adminBtn").style.display = isAdmin ? "inline-block" : "none";
+    $("manualBtn").style.display = isAdmin ? "none" : "inline-block";
     $("welcomeText").innerHTML = `ようこそ ${esc(dispName)}さん` + (isAdmin ? `<span class="admin-tag">【管理者権限】</span>` : "");
   }
 
