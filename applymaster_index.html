@@ -105,6 +105,7 @@
     <span id="welcomeText" class="welcome-text"></span>
     <button type="button" id="createBtn" class="create-btn" style="display:none;">＋ 新規募集を作成</button>
     <button type="button" id="adminBtn" style="display:none; background:#d32f2f;" onclick="location.href='admin.html'">管理者メニュー</button>
+    <button type="button" id="manualBtn" style="display:none; background:#1976d2;" onclick="location.href='user_manual.html'">ユーザーガイド</button>
     <button type="button" id="logoutBtn" class="secondary">ログアウト</button>
   </div>
 </header>
@@ -228,7 +229,8 @@
       const dispName = res.name || authKey;
 
       $("pageHeader").classList.toggle("is-admin", myRole === "admin");
-      $("adminBtn").style.display = myRole === "admin" ? "inline-block" : "none";
+    $("adminBtn").style.display = myRole === "admin" ? "inline-block" : "none";
+    $("manualBtn").style.display = myRole === "admin" ? "none" : "inline-block";
       $("createBtn").style.display = isMgr ? "inline-block" : "none";
 
       let tags = "";
