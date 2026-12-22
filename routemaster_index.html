@@ -65,13 +65,13 @@
     }
     .img-info { font-size: 12px; color: #2e7d32; background: #e8f5e9; padding: 6px 10px; margin-bottom: 10px; display: none; }
 
-    /* キャリブレーション領域 */
+    /* キャリブレーション領域（ズーム時枠幅固定） */
     .calib-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; background: #eceff1; padding: 8px 12px; margin-bottom: 8px; font-size: 12px; }
     .calib-pts { display: flex; gap: 6px; flex-wrap: wrap; }
     .pt-btn { padding: 4px 10px; font-size: 12px; background: #cfd8dc; color: #263238; border: 1px solid #90a4ae; }
     .pt-btn.active { background: #1976d2; color: #fff; border-color: #0d47a1; }
     .pt-btn.done { background: #2e7d32; color: #fff; border-color: #1b5e20; }
-    
+
     .calib-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
     .calib-pane { min-width: 0; overflow: hidden; border: 1px solid #b0bec5; background: #fafafa; display: flex; flex-direction: column; }
     .calib-pane-head { background: #37474f; color: #fff; padding: 5px 10px; font-size: 12px; display: flex; justify-content: space-between; align-items: center; }
@@ -106,7 +106,7 @@
       .calib-grid { grid-template-columns: 1fr; }
       #geoMap, .img-canvas-wrap { height: 280px; }
       .modal { padding: 12px; }
-      .fgroup input { font-size: 16px; }
+      .fgroup input, .fgroup select { font-size: 16px; }
     }
   </style>
 </head>
@@ -152,13 +152,19 @@
         <label>大会・練習会名（必須）</label>
         <input type="text" id="mName" placeholder="例: 六甲台キャンパストレ" />
       </div>
-      <div class="fgroup" style="max-width:180px;">
+      <div class="fgroup" style="max-width:160px;">
         <label>開催日</label>
         <input type="text" id="mDate" placeholder="例: 2026/12/22" />
       </div>
       <div class="fgroup">
         <label>テレイン</label>
         <input type="text" id="mTerrain" placeholder="例: 神戸大学六甲台" />
+      </div>
+      <div class="fgroup">
+        <label>LAP-M@STER 大会と紐づけ（任意）</label>
+        <select id="mLapEvent">
+          <option value="">（紐づけない）</option>
+        </select>
       </div>
     </div>
 
@@ -228,6 +234,7 @@
   }
 
   let myRole = "user";
+  let lapEvents = [];
   let geoMap = null;
   let baseLayers = {};
   let currentBase = null;
@@ -266,6 +273,10 @@
       $("adminBtn").style.display = isAdmin ? "inline-block" : "none";
       $("manualBtn").style.display = isAdmin ? "none" : "inline-block";
       $("welcomeText").innerHTML = `ようこそ ${esc(dispName)}さん` + (isAdmin ? `<span class="admin-tag">【管理者権限】</span>` : "");
+
+      lapEvents = res.lap_events || [];
+      $("mLapEvent").innerHTML = `<option value="">（紐づけない）</option>` +
+        lapEvents.map(le => `<option value="${esc(le.event_id)}">${esc(le.date ? le.date + " " : "")}${esc(le.event_name)}</option>`).join("");
 
       renderEvents(res.events || []);
     } catch (err) {
@@ -468,6 +479,7 @@
     $("mName").value = "";
     $("mDate").value = `${today.getFullYear()}/${String(today.getMonth() + 1).padStart(2, "0")}/${String(today.getDate()).padStart(2, "0")}`;
     $("mTerrain").value = "";
+    $("mLapEvent").value = "";
     $("mFile").value = "";
     $("imgInfo").style.display = "none";
     resizedDataUrl = ""; loadedImg = null;
@@ -502,7 +514,8 @@
         date: $("mDate").value.trim(),
         terrain: $("mTerrain").value.trim(),
         map_image_data: resizedDataUrl,
-        calib
+        calib,
+        lap_event_id: $("mLapEvent").value
       });
       location.href = `routemaster_view.html?route_id=${encodeURIComponent(res.event.route_id)}`;
     } catch (err) {
