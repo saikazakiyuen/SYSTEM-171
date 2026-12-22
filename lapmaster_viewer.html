@@ -231,7 +231,7 @@
   <select id="classSelect" disabled><option value="">クラスを選択</option></select>
   <button type="button" id="editCoursesBtn" class="secondary" disabled>コース編集</button>
   <button type="button" id="addManualBtn" disabled>＋ 手動ラップ追加</button>
-  <button type="button" id="saveDriveCsvBtn" class="upload-btn" disabled>Driveへアップロード</button>
+<!--  <button type="button" id="saveDriveCsvBtn" class="upload-btn" disabled>Driveへアップロード</button>  -->
 </div>
 
 <div class="main">
@@ -598,7 +598,7 @@
     $("classSelect").disabled = false;
     $("editCoursesBtn").disabled = false;
     $("addManualBtn").disabled = state.classes.length === 0;
-    $("saveDriveCsvBtn").disabled = state.classes.length === 0;
+<!--    $("saveDriveCsvBtn").disabled = state.classes.length === 0;  -->
     state.selectedIdx = Math.min(state.selectedIdx, Math.max(0, state.classes.length - 1));
     $("classSelect").value = String(state.selectedIdx);
     if (state.classes.length > 0) renderClass(state.selectedIdx);
@@ -1101,6 +1101,7 @@
     $("manualModal").classList.add("open");
   }
 
+<!--
   function buildMergedCsvText(cls) {
     const rows = [
       ["class", "name", "club", "source", "result", ...Array.from({ length: cls.legCount }, (_, i) => `leg_${i + 1}`)],
@@ -1128,6 +1129,9 @@
       setLoading("");
     }
   });
+
+-->
+
 
   $("eventSelect").addEventListener("change", (e) => loadEvent(e.target.value));
   $("classSelect").addEventListener("change", (e) => { state.selectedIdx = Number(e.target.value); renderClass(state.selectedIdx); });
