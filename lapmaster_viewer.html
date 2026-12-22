@@ -139,7 +139,7 @@
       table.lap-table th, table.lap-table td { padding: 4px 5px; font-size: 12px; }
       tr.row-name th { min-width: 84px; }
       .modal { padding: 12px 12px; }
-      .modal input[type="text"], .modal input[type="number"] { font-size: 16px; }
+      .modal input[type="text"], .modal input[type="number"], .modal select { font-size: 16px; }
       .lap-inp { width: 68px; padding: 4px; }
       .cum-min, .cum-sec { width: 40px; padding: 4px 2px; }
     }
@@ -231,7 +231,8 @@
   <select id="classSelect" disabled><option value="">クラスを選択</option></select>
   <button type="button" id="editCoursesBtn" class="secondary" disabled>コース編集</button>
   <button type="button" id="addManualBtn" disabled>＋ 手動ラップ追加</button>
-<!--  <button type="button" id="saveDriveCsvBtn" class="upload-btn" disabled>Driveへアップロード</button>  -->
+  <button type="button" id="goRouteBtn" class="upload-btn" style="display:none;">ルート再生を見る</button>
+  <button type="button" id="linkRouteBtn" class="secondary" style="display:none;">ROUTE-M@STERと紐づけ</button>
 </div>
 
 <div class="main">
@@ -318,6 +319,21 @@
     <div class="mact">
       <button type="button" class="secondary" id="closeCourseModalBtn">キャンセル</button>
       <button type="button" id="saveCoursesBtn">変更を保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ROUTE-M@STER紐づけモーダル -->
+<div class="modal-bg" id="linkRouteModal">
+  <div class="modal" style="max-width:460px;">
+    <h2>ROUTE-M@STER マップと紐づける</h2>
+    <div style="margin-bottom:12px;">
+      <label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">対応するマップを選択（未紐づけのマップのみ表示）</label>
+      <select id="linkRouteSel" style="width:100%;"></select>
+    </div>
+    <div class="mact">
+      <button type="button" class="secondary" id="closeLinkRouteBtn">キャンセル</button>
+      <button type="button" id="saveLinkRouteBtn" class="upload-btn">紐づける</button>
     </div>
   </div>
 </div>
@@ -461,6 +477,22 @@
       state.currentEventId = eventId;
       state.rawXmlText = res.xml_text;
       parseLxm(res.xml_text, res.manual_laps || []);
+
+      // ROUTE-M@STER 連携ボタンの切り替え
+      if (res.linked_route) {
+        $("goRouteBtn").style.display = "inline-block";
+        $("goRouteBtn").onclick = () => { location.href = `routemaster_view.html?route_id=${encodeURIComponent(res.linked_route.route_id)}`; };
+        $("linkRouteBtn").style.display = "none";
+      } else {
+        $("goRouteBtn").style.display = "none";
+        const unlinked = (res.route_events || []).filter(r => !r.lap_event_id);
+        $("linkRouteBtn").style.display = unlinked.length > 0 ? "inline-block" : "none";
+        $("linkRouteBtn").onclick = () => {
+          $("linkRouteSel").innerHTML = `<option value="">（選択してください）</option>` +
+            unlinked.map(r => `<option value="${esc(r.route_id)}">${esc(r.date ? r.date + " " : "")}${esc(r.event_name)}</option>`).join("");
+          $("linkRouteModal").classList.add("open");
+        };
+      }
     } catch (err) {
       showError("データ取得エラー: " + err.message);
     } finally {
@@ -598,7 +630,6 @@
     $("classSelect").disabled = false;
     $("editCoursesBtn").disabled = false;
     $("addManualBtn").disabled = state.classes.length === 0;
-<!--    $("saveDriveCsvBtn").disabled = state.classes.length === 0;  -->
     state.selectedIdx = Math.min(state.selectedIdx, Math.max(0, state.classes.length - 1));
     $("classSelect").value = String(state.selectedIdx);
     if (state.classes.length > 0) renderClass(state.selectedIdx);
@@ -1101,42 +1132,29 @@
     $("manualModal").classList.add("open");
   }
 
-<!--
-  function buildMergedCsvText(cls) {
-    const rows = [
-      ["class", "name", "club", "source", "result", ...Array.from({ length: cls.legCount }, (_, i) => `leg_${i + 1}`)],
-      ...cls.runners.map((r) => [
-        cls.name, r.name, r.club, r.isManual ? "manual" : "lxm",
-        r.resultSec != null ? fmtSec(r.resultSec, true) : (r.resultStr || "参考"),
-        ...r.laps.map((v) => v != null ? fmtSec(v, true) : "X")
-      ])
-    ];
-    return rows.map((row) => row.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\r\n");
-  }
-
-  $("saveDriveCsvBtn").addEventListener("click", async () => {
-    const cls = state.classes[state.selectedIdx];
-    if (!cls) return;
-    clearError();
-    const fileName = `${state.event.name}_${cls.name}.csv`;
-    setLoading(`「${fileName}」を Google Drive へアップロード中...`);
-    try {
-      const res = await apiPost({ action: "saveMergedCsv", file_name: fileName, csv_text: buildMergedCsvText(cls) });
-      alert(`Google Drive に「${res.file_name}」をアップロード（上書き）しました。`);
-    } catch (err) {
-      showError("Driveアップロードエラー: " + err.message);
-    } finally {
-      setLoading("");
-    }
-  });
-
--->
-
-
   $("eventSelect").addEventListener("change", (e) => loadEvent(e.target.value));
   $("classSelect").addEventListener("change", (e) => { state.selectedIdx = Number(e.target.value); renderClass(state.selectedIdx); });
   $("addManualBtn").addEventListener("click", () => openManualModal(state.classes[state.selectedIdx], null));
   $("closeModalBtn").addEventListener("click", () => $("manualModal").classList.remove("open"));
+
+  // ROUTE-M@STER 紐づけモーダル制御
+  $("closeLinkRouteBtn").addEventListener("click", () => $("linkRouteModal").classList.remove("open"));
+  $("saveLinkRouteBtn").addEventListener("click", async () => {
+    const rid = $("linkRouteSel").value;
+    if (!rid) return alert("マップを選択してください。");
+    $("saveLinkRouteBtn").disabled = true;
+    setLoading("ROUTE-M@STERと紐づけ中...");
+    try {
+      await apiPost({ action: "linkRouteToLap", route_id: rid, lap_event_id: state.currentEventId });
+      $("linkRouteModal").classList.remove("open");
+      await loadEvent(state.currentEventId);
+    } catch (err) {
+      alert("紐づけエラー: " + err.message);
+      setLoading("");
+    } finally {
+      $("saveLinkRouteBtn").disabled = false;
+    }
+  });
 
   $("saveManualBtn").addEventListener("click", async () => {
     const cls = state.classes[state.selectedIdx];
