@@ -89,6 +89,13 @@
       }
       .container { margin: 14px auto; padding: 0 10px; }
       .card { padding: 12px 12px; }
+          /* 表をスマホ幅に収める */
+      table { font-size: 12px; }
+      th, td { padding: 7px 5px; white-space: normal; word-break: break-word; }
+      th:first-child, td:first-child { white-space: nowrap; }
+      #eventsArea th:nth-child(4), #eventsArea td:nth-child(4) { display: none; }
+      #upcomingArea th:nth-child(4), #upcomingArea td:nth-child(4) { white-space: nowrap; }
+
     }
   </style>
 
