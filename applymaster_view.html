@@ -642,9 +642,9 @@
     }
   });
 
-<!--
   // --- CSV出力（JOY転記・総務管理用） ---
-  $("csvBtn").addEventListener("click", () => {
+ /*
+ $("csvBtn").addEventListener("click", () => {
     const cqs = evData.custom_qs || [];
     const header = ["氏名", "所属", "学連登録年数", "クラス", "カード区分", "カード番号", "配車利用", "メイン乗車地", "自宅付近希望乗車地", "アレルギー", ...cqs.map(q => q.title), "コメント", "更新日時"];
     const rows = [
@@ -664,7 +664,7 @@
     a.click();
     URL.revokeObjectURL(a.href);
   });
--->
+--> */
   
   // --- 募集内容編集・削除（担当・admin用） ---
   function addEditCqRow(title = "", opts = "") {
