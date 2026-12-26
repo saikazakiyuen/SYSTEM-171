@@ -49,6 +49,7 @@
     tr:hover td { background: #f8fbff; }
     .event-link { color: #1565c0; font-weight: 600; text-decoration: none; }
     .event-link:hover { text-decoration: underline; }
+    .map2-badge { display: inline-block; background: #e3f2fd; color: #1565c0; font-size: 10px; font-weight: 700; padding: 1px 5px; margin-left: 6px; }
     .empty { color: #78909c; text-align: center; padding: 20px; }
     .error { display: none; background: #ffebee; color: #b71c1c; border: 1px solid #ef9a9a; padding: 8px 12px; }
 
@@ -64,6 +65,11 @@
       width: 100%; padding: 7px 10px; border: 1px solid #b0bec5; font-size: 14px; background: #fff;
     }
     .img-info { font-size: 12px; color: #2e7d32; background: #e8f5e9; padding: 6px 10px; margin-bottom: 10px; display: none; }
+
+    /* Map1 / Map2 切替タブ */
+    .map-tabs { display: flex; gap: 6px; margin-bottom: 10px; align-items: center; flex-wrap: wrap; }
+    .map-tab-btn { background: #eceff1; color: #37474f; border: 1px solid #b0bec5; padding: 6px 14px; font-size: 13px; font-weight: 700; }
+    .map-tab-btn.active { background: #263238; color: #fff; border-color: #263238; }
 
     /* キャリブレーション領域（ズーム時枠幅固定） */
     .calib-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; background: #eceff1; padding: 8px 12px; margin-bottom: 8px; font-size: 12px; }
@@ -146,7 +152,7 @@
 <!-- 新規マップ登録モーダル -->
 <div class="modal-bg" id="createModal">
   <div class="modal">
-    <h2>新規マップ登録 ＆ 3点キャリブレーション</h2>
+    <h2>新規マップ登録 ＆ 3点キャリブレーション（2map対応）</h2>
     <div class="frow">
       <div class="fgroup">
         <label>大会・練習会名（必須）</label>
@@ -168,8 +174,15 @@
       </div>
     </div>
 
+    <!-- Map 1 / Map 2 切替 -->
+    <div class="map-tabs">
+      <button type="button" class="map-tab-btn active" data-slot="0">Map 1（必須）</button>
+      <button type="button" class="map-tab-btn" data-slot="1">Map 2（任意・地図交換用）</button>
+      <button type="button" id="clearMap2Btn" class="danger" style="display:none; margin-left:auto;">Map 2 をクリア</button>
+    </div>
+
     <div class="fgroup">
-      <label>O-map 画像ファイル（JPG / PNG：長辺2500px以下に自動圧縮）</label>
+      <label id="fileLabel">Map 1 画像ファイル（JPG / PNG：長辺2500px以下に自動圧縮）</label>
       <input type="file" id="mFile" accept="image/*" />
     </div>
     <div class="img-info" id="imgInfo"></div>
@@ -201,7 +214,7 @@
 
       <div class="calib-pane">
         <div class="calib-pane-head">
-          <span>② O-map 画像（クリックで基準点を指定）</span>
+          <span id="omapPaneTitle">② Map 1 画像（クリックで基準点を指定）</span>
           <div style="display:flex; gap:4px;">
             <button type="button" id="zoomOutBtn" class="secondary" style="padding:1px 7px; font-size:11px;">－</button>
             <button type="button" id="zoomInBtn" class="secondary" style="padding:1px 7px; font-size:11px;">＋</button>
@@ -239,15 +252,18 @@
   let baseLayers = {};
   let currentBase = null;
   const PT_COLORS = ["#e53935", "#1e88e5", "#2e7d32"];
-  let activePt = 0;
-  let geoPts = [null, null, null];
   let geoMarkers = [null, null, null];
-  let imgPts = [null, null, null];
 
-  let resizedDataUrl = "";
-  let loadedImg = null;
-  let imgW = 0, imgH = 0;
-  let imgScale = 0.5;
+  // 2map分のスロット状態
+  function createEmptySlot() {
+    return {
+      dataUrl: "", img: null, w: 0, h: 0, scale: 0.5, infoText: "",
+      geoPts: [null, null, null], imgPts: [null, null, null]
+    };
+  }
+  let slots = [createEmptySlot(), createEmptySlot()];
+  let activeSlot = 0;
+  let activePt = 0;
 
   async function apiPost(payload) {
     const res = await fetch(GAS_URL, {
@@ -301,7 +317,10 @@
           ${events.map(ev => `
             <tr>
               <td>${esc(ev.date || "-")}</td>
-              <td><a class="event-link" href="routemaster_view.html?route_id=${encodeURIComponent(ev.route_id)}">${esc(ev.event_name)}</a></td>
+              <td>
+                <a class="event-link" href="routemaster_view.html?route_id=${encodeURIComponent(ev.route_id)}">${esc(ev.event_name)}</a>
+                ${ev.has_map2 ? `<span class="map2-badge">2MAP</span>` : ""}
+              </td>
               <td>${esc(ev.terrain || "-")}</td>
               <td style="color:#607d8b; font-size:12px;">${esc(ev.created_at)}</td>
             </tr>
@@ -326,12 +345,23 @@
     currentBase = baseLayers.gsi.addTo(geoMap);
 
     geoMap.on("click", (e) => {
-      geoPts[activePt] = { lat: e.latlng.lat, lon: e.latlng.lng };
-      if (geoMarkers[activePt]) geoMap.removeLayer(geoMarkers[activePt]);
-      geoMarkers[activePt] = L.circleMarker(e.latlng, {
-        radius: 7, color: "#fff", weight: 2, fillColor: PT_COLORS[activePt], fillOpacity: 1
-      }).addTo(geoMap).bindTooltip(String(activePt + 1), { permanent: true, direction: "right" });
+      const s = slots[activeSlot];
+      s.geoPts[activePt] = { lat: e.latlng.lat, lon: e.latlng.lng };
+      syncGeoMarkers();
       updateCalibUI();
+    });
+  }
+
+  function syncGeoMarkers() {
+    if (!geoMap) return;
+    geoMarkers.forEach(m => { if (m) geoMap.removeLayer(m); });
+    geoMarkers = [null, null, null];
+    const s = slots[activeSlot];
+    s.geoPts.forEach((pt, idx) => {
+      if (!pt) return;
+      geoMarkers[idx] = L.circleMarker([pt.lat, pt.lon], {
+        radius: 7, color: "#fff", weight: 2, fillColor: PT_COLORS[idx], fillOpacity: 1
+      }).addTo(geoMap).bindTooltip(String(idx + 1), { permanent: true, direction: "right" });
     });
   }
 
@@ -339,6 +369,39 @@
     if (!geoMap) return;
     if (currentBase) geoMap.removeLayer(currentBase);
     currentBase = baseLayers[e.target.value].addTo(geoMap);
+  });
+
+  // --- Map 1 / Map 2 タブ切替 ---
+  function switchSlot(idx) {
+    activeSlot = idx;
+    activePt = 0;
+    document.querySelectorAll(".map-tab-btn").forEach(b => {
+      b.classList.toggle("active", Number(b.dataset.slot) === idx);
+    });
+    const label = idx === 0 ? "Map 1" : "Map 2";
+    $("fileLabel").textContent = `${label} 画像ファイル（JPG / PNG：長辺2500px以下に自動圧縮）`;
+    $("omapPaneTitle").textContent = `② ${label} 画像（クリックで基準点を指定）`;
+    $("mFile").value = "";
+    const s = slots[activeSlot];
+    if (s.infoText) {
+      $("imgInfo").textContent = s.infoText;
+      $("imgInfo").style.display = "block";
+    } else {
+      $("imgInfo").style.display = "none";
+    }
+    $("clearMap2Btn").style.display = (idx === 1 && s.dataUrl) ? "inline-block" : "none";
+    syncGeoMarkers();
+    drawOmap();
+    updateCalibUI();
+  }
+
+  document.querySelectorAll(".map-tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => switchSlot(Number(btn.dataset.slot)));
+  });
+
+  $("clearMap2Btn").addEventListener("click", () => {
+    slots[1] = createEmptySlot();
+    switchSlot(1);
   });
 
   // --- 画像リサイズ（長辺2500px以下のJPEG） ---
@@ -363,21 +426,25 @@
         ctx.fillRect(0, 0, w, h);
         ctx.drawImage(img, 0, 0, w, h);
 
-        resizedDataUrl = off.toDataURL("image/jpeg", 0.82);
-        const kb = Math.round((resizedDataUrl.length * 3 / 4) / 1024);
-        $("imgInfo").textContent = `読み込みOK: ${w}×${h}px（約 ${kb} KB に圧縮済み）`;
+        const dataUrl = off.toDataURL("image/jpeg", 0.82);
+        const kb = Math.round((dataUrl.length * 3 / 4) / 1024);
+        const s = slots[activeSlot];
+        s.dataUrl = dataUrl;
+        s.w = w; s.h = h;
+        s.infoText = `Map ${activeSlot + 1} 読み込みOK: ${w}×${h}px（約 ${kb} KB に圧縮済み）`;
+        $("imgInfo").textContent = s.infoText;
         $("imgInfo").style.display = "block";
+        $("clearMap2Btn").style.display = (activeSlot === 1) ? "inline-block" : "none";
 
         const dispImg = new Image();
         dispImg.onload = () => {
-          loadedImg = dispImg;
-          imgW = w; imgH = h;
-          imgScale = Math.min(1, ($("imgWrap").clientWidth - 10) / w);
-          imgPts = [null, null, null];
+          s.img = dispImg;
+          s.scale = Math.min(1, ($("imgWrap").clientWidth - 10) / w);
+          s.imgPts = [null, null, null];
           drawOmap();
           updateCalibUI();
         };
-        dispImg.src = resizedDataUrl;
+        dispImg.src = dataUrl;
       };
       img.src = ev.target.result;
     };
@@ -386,15 +453,16 @@
 
   function drawOmap() {
     const cv = $("omapCanvas");
-    if (!loadedImg) { cv.width = 0; cv.height = 0; return; }
-    cv.width = Math.round(imgW * imgScale);
-    cv.height = Math.round(imgH * imgScale);
+    const s = slots[activeSlot];
+    if (!s.img) { cv.width = 0; cv.height = 0; return; }
+    cv.width = Math.round(s.w * s.scale);
+    cv.height = Math.round(s.h * s.scale);
     const ctx = cv.getContext("2d");
-    ctx.drawImage(loadedImg, 0, 0, cv.width, cv.height);
+    ctx.drawImage(s.img, 0, 0, cv.width, cv.height);
 
-    imgPts.forEach((pt, idx) => {
+    s.imgPts.forEach((pt, idx) => {
       if (!pt) return;
-      const x = pt.x * imgScale, y = pt.y * imgScale;
+      const x = pt.x * s.scale, y = pt.y * s.scale;
       ctx.beginPath();
       ctx.arc(x, y, 7, 0, Math.PI * 2);
       ctx.fillStyle = PT_COLORS[idx];
@@ -411,17 +479,18 @@
   }
 
   $("omapCanvas").addEventListener("click", (e) => {
-    if (!loadedImg) return;
+    const s = slots[activeSlot];
+    if (!s.img) return;
     const rect = $("omapCanvas").getBoundingClientRect();
-    const x = (e.clientX - rect.left) / imgScale;
-    const y = (e.clientY - rect.top) / imgScale;
-    imgPts[activePt] = { x, y };
+    const x = (e.clientX - rect.left) / s.scale;
+    const y = (e.clientY - rect.top) / s.scale;
+    s.imgPts[activePt] = { x, y };
     drawOmap();
     updateCalibUI();
   });
 
-  $("zoomInBtn").addEventListener("click", () => { if (loadedImg) { imgScale = Math.min(2, imgScale * 1.25); drawOmap(); } });
-  $("zoomOutBtn").addEventListener("click", () => { if (loadedImg) { imgScale = Math.max(0.15, imgScale / 1.25); drawOmap(); } });
+  $("zoomInBtn").addEventListener("click", () => { const s = slots[activeSlot]; if (s.img) { s.scale = Math.min(2, s.scale * 1.25); drawOmap(); } });
+  $("zoomOutBtn").addEventListener("click", () => { const s = slots[activeSlot]; if (s.img) { s.scale = Math.max(0.15, s.scale / 1.25); drawOmap(); } });
 
   document.querySelectorAll(".pt-btn").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -431,35 +500,34 @@
   });
 
   function updateCalibUI() {
+    const s = slots[activeSlot];
     let doneCnt = 0;
     document.querySelectorAll(".pt-btn").forEach(btn => {
       const idx = Number(btn.dataset.pt);
-      const isDone = Boolean(geoPts[idx] && imgPts[idx]);
+      const isDone = Boolean(s.geoPts[idx] && s.imgPts[idx]);
       if (isDone) doneCnt++;
       btn.classList.toggle("active", idx === activePt);
       btn.classList.toggle("done", isDone && idx !== activePt);
     });
     $("calibStatus").textContent = doneCnt === 3
-      ? "3点設定完了！このまま登録できます。"
-      : `基準点 ${activePt + 1} を選択中（完了: ${doneCnt}/3点）`;
+      ? `Map ${activeSlot + 1}：3点設定完了！`
+      : `Map ${activeSlot + 1}：基準点 ${activePt + 1} を選択中（完了: ${doneCnt}/3点）`;
     $("calibStatus").style.color = doneCnt === 3 ? "#2e7d32" : "#455a64";
   }
 
-  function resetPoints() {
-    geoPts = [null, null, null];
-    imgPts = [null, null, null];
-    geoMarkers.forEach(m => { if (m && geoMap) geoMap.removeLayer(m); });
-    geoMarkers = [null, null, null];
+  $("clearPtsBtn").addEventListener("click", () => {
+    const s = slots[activeSlot];
+    s.geoPts = [null, null, null];
+    s.imgPts = [null, null, null];
     activePt = 0;
+    syncGeoMarkers();
     drawOmap();
     updateCalibUI();
-  }
-  $("clearPtsBtn").addEventListener("click", resetPoints);
+  });
 
-  // 3点アフィン変換の解法: x = a*lon + b*lat + c, y = d*lon + e*lat + f
-  function solveAffine(gPts, iPts) {
-    const [g0, g1, g2] = gPts;
-    const [p0, p1, p2] = iPts;
+  function solveAffine(slot) {
+    const [g0, g1, g2] = slot.geoPts;
+    const [p0, p1, p2] = slot.imgPts;
     const det = g0.lon * (g1.lat - g2.lat) - g0.lat * (g1.lon - g2.lon) + (g1.lon * g2.lat - g2.lon * g1.lat);
     if (Math.abs(det) < 1e-12) throw new Error("3点が一直線上に近すぎます。三角形になるように離して指定してください。");
 
@@ -471,7 +539,7 @@
     }
     const [a, b, c] = solve3(p0.x, p1.x, p2.x);
     const [d, e, f] = solve3(p0.y, p1.y, p2.y);
-    return { w: imgW, h: imgH, a, b, c, d, e, f, geoPts: gPts, imgPts: iPts };
+    return { w: slot.w, h: slot.h, a, b, c, d, e, f, geoPts: slot.geoPts, imgPts: slot.imgPts };
   }
 
   $("createBtn").addEventListener("click", () => {
@@ -480,28 +548,41 @@
     $("mDate").value = `${today.getFullYear()}/${String(today.getMonth() + 1).padStart(2, "0")}/${String(today.getDate()).padStart(2, "0")}`;
     $("mTerrain").value = "";
     $("mLapEvent").value = "";
-    $("mFile").value = "";
-    $("imgInfo").style.display = "none";
-    resizedDataUrl = ""; loadedImg = null;
-    resetPoints();
+    slots = [createEmptySlot(), createEmptySlot()];
     $("createModal").classList.add("open");
     initGeoMap();
+    switchSlot(0);
   });
   $("closeCreateBtn").addEventListener("click", () => $("createModal").classList.remove("open"));
 
   $("saveMapBtn").addEventListener("click", async () => {
     const event_name = $("mName").value.trim();
     if (!event_name) return alert("大会・練習会名を入力してください。");
-    if (!resizedDataUrl) return alert("O-map 画像を選択してください。");
-    if (!geoPts.every(Boolean) || !imgPts.every(Boolean)) {
-      return alert("左右の地図で3点すべての基準点を指定してください。");
+
+    const s1 = slots[0];
+    if (!s1.dataUrl) return alert("Map 1 の画像を選択してください。");
+    if (!s1.geoPts.every(Boolean) || !s1.imgPts.every(Boolean)) {
+      return alert("Map 1 の3点すべての基準点を指定してください。");
     }
 
-    let calib;
+    let calib, calib2 = null, map2_image_data = "";
     try {
-      calib = solveAffine(geoPts, imgPts);
+      calib = solveAffine(s1);
     } catch (err) {
-      return alert(err.message);
+      return alert("Map 1: " + err.message);
+    }
+
+    const s2 = slots[1];
+    if (s2.dataUrl) {
+      if (!s2.geoPts.every(Boolean) || !s2.imgPts.every(Boolean)) {
+        return alert("Map 2 の画像が選択されていますが、3点のキャリブレーションが完了していません。");
+      }
+      try {
+        calib2 = solveAffine(s2);
+        map2_image_data = s2.dataUrl;
+      } catch (err) {
+        return alert("Map 2: " + err.message);
+      }
     }
 
     $("saveMapBtn").disabled = true;
@@ -513,8 +594,10 @@
         event_name,
         date: $("mDate").value.trim(),
         terrain: $("mTerrain").value.trim(),
-        map_image_data: resizedDataUrl,
+        map_image_data: s1.dataUrl,
         calib,
+        map2_image_data,
+        calib2,
         lap_event_id: $("mLapEvent").value
       });
       location.href = `routemaster_view.html?route_id=${encodeURIComponent(res.event.route_id)}`;
